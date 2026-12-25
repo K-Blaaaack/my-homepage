@@ -1,0 +1,9 @@
+# Cloudflare Pages / Workers 静态部署参考配置
+# 在 Cloudflare 面板「Pages → 设置 → 构建和部署」中使用：
+#   构建命令：npm run build
+#   输出目录：dist
+#   环境变量：NODE_VERSION = 24
+# 根目录自动构建（本文件供本地 wrangler pages dev ./dist 使用）
+name = "k-black-homepage"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "./dist"

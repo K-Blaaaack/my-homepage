@@ -1,24 +1,27 @@
-# Cloudflare Pages 响应头（构建期复制到 dist/_headers）
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+# 带内容指纹的 CSS / JS：内容不变哈希不变，可永久强缓存
 /css/*
   Cache-Control: public, max-age=31536000, immutable
 
 /js/*
   Cache-Control: public, max-age=31536000, immutable
 
-/media/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/swarm/*
-  Cache-Control: public, max-age=31536000, immutable
+# 字体与图片（非内容哈希命名）：30 天缓存
+/fonts/*
+  Cache-Control: public, max-age=2592000
 
 /img/*
+  Cache-Control: public, max-age=86400, must-revalidate
+
+/media/*
   Cache-Control: public, max-age=604800
 
+# 文章清单：每次访问都做新鲜度检查（304 时极轻）
 /meta.json
   Cache-Control: public, max-age=0, must-revalidate
 

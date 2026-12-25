@@ -1,7 +1,7 @@
 /** build/render.mjs — 把路由 + 内容渲染成 HTML */
 
 import path from 'node:path';
-import { absUrl, encodePath, isoShanghai } from './config.mjs';
+import { absUrl, encodePath, isoShanghai, BUILD_AT, buildSourcesConfig } from './config.mjs';
 import { clip, countWords } from './html.mjs';
 import { createMarkdown } from './markdown.mjs';
 import { documentShell } from '../templates/_default/baseof.mjs';
@@ -89,6 +89,7 @@ function jsonLdFor({ site, route, page }) {
  */
 export function createRenderer(ctx) {
   const { site, data, mediaIndex, assets, year } = ctx;
+  const sourcesConfig = buildSourcesConfig(site);
 
   // 1) 先渲染所有正文（失败即抛，构建非 0 退出）
   for (const post of ctx.posts) {
@@ -116,6 +117,7 @@ export function createRenderer(ctx) {
     ...fields,
   });
 
+  const NOINDEX_PAGES = new Set(['测试', 'wip']);
   const withShell = (route, fields, main) => {
     const page = pageCtx(route, fields);
     page.jsonLd = jsonLdFor({ site, route, page });
@@ -126,12 +128,12 @@ export function createRenderer(ctx) {
     renderRoute(route) {
       switch (route.kind) {
         case 'home': {
-          const main = homeMain({ site, home: data.home, news: data.news, posts: ctx.posts });
+          const main = homeMain({ site, home: data.home, news: data.news, posts: ctx.posts, stack: data.stack });
           return withShell(route, {
             title: site.title,
             description: site.description,
             ogType: 'website',
-            themeColor: '#080a0b',
+            themeColor: '#ffffff',
           }, main);
         }
 
@@ -141,7 +143,7 @@ export function createRenderer(ctx) {
             title: `Posts - ${site.title}`,
             description: site.description,
             ogType: 'website',
-            themeColor: '#080a0b',
+            themeColor: '#ffffff',
           }, main);
         }
 
@@ -151,8 +153,9 @@ export function createRenderer(ctx) {
           return withShell(route, {
             title: `${post.title} - ${site.title}`,
             description: post.summaryText,
+            noindex: !!post.noindex,
             ogType: 'article',
-            themeColor: '#080a0b',
+            themeColor: '#ffffff',
             postHash: post.hash,
           }, main);
         }
@@ -166,18 +169,21 @@ export function createRenderer(ctx) {
           return withShell(route, {
             title: `${page.title} - ${site.title}`,
             description: page.summaryText || site.description,
+            noindex: !!(route.page.noindex || NOINDEX_PAGES.has(route.page.slug)),
             ogType: 'website',
-            themeColor: '#080a0b',
+            themeColor: '#ffffff',
           }, main);
         }
 
         case 'tags-index':
           return taxonomyPage({
             lang: site.lang,
-            title: `Tags - ${site.title}`,
-            heading: 'Tags',
+            title: `标签索引 - ${site.title}`,
+            heading: '标签索引',
             dataPage: 'list',
+            metaTags: ctx.tags || [],
             metaCount: ctx.posts.length,
+            sourcesConfig,
             assets,
           });
 
@@ -188,7 +194,10 @@ export function createRenderer(ctx) {
             heading: route.tag.name,
             dataPage: 'list',
             tagSlug: route.tag.slug,
+            posts: route.tag.posts || ctx.posts.filter((p) => (p.tags || []).includes(route.tag.name)),
+            metaTags: ctx.tags || [],
             metaCount: ctx.posts.length,
+            sourcesConfig,
             assets,
           });
 
@@ -197,6 +206,7 @@ export function createRenderer(ctx) {
             lang: site.lang,
             siteTitle: site.title,
             metaCount: ctx.posts.length,
+            sourcesConfig,
             assets,
           });
 

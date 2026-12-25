@@ -21,3 +21,6 @@ node_modules/
 experiments/swarm-cursors/*.mp4
 experiments/swarm-cursors/*.gif
 experiments/swarm-cursors/*.png
+
+# 本地视觉方案实验草稿（不入库）
+experiments/endfield-*/

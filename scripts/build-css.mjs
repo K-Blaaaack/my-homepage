@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fsSync from 'node:fs';
 /**
  * K-BLACK V3 · CSS 打包器（stylist 作用域）
  * ---------------------------------------------------------------------------
@@ -85,12 +86,29 @@ for (const f of await readdir(OUT)) {
 await writeFile(path.join(OUT, fileName), min.code);
 await writeFile(path.join(OUT, 'main.debug.css'), pretty.code);
 
+
+
+const shellSrc = await readFile(path.join(SRC, 'shell.css'), 'utf8');
+const shellOut = transform({ filename: path.join(SRC, 'shell.css'), code: Buffer.from(shellSrc), minify: true, targets: TARGETS });
+const shellHash = crypto.createHash('sha256').update(shellOut.code).digest('hex').slice(0, 8);
+const shellFileName = `shell.${shellHash}.css`;
+for (const f of fsSync.readdirSync(OUT)) {
+  if ((f.startsWith('shell.') && f.endsWith('.css') && f !== shellFileName) || f === 'shell.css') {
+    fsSync.rmSync(path.join(OUT, f), { force: true });
+  }
+}
+await writeFile(path.join(OUT, shellFileName), shellOut.code);
+console.log('  ' + shellFileName.padEnd(21) + String(shellOut.code.length).padStart(7) + ' B  gzip ' + (zlib.gzipSync(shellOut.code, { level: 9 }).length / 1024).toFixed(2) + ' KB');
+
+
 const manifest = {
   file: '/css/' + fileName,
   hash,
   bytes: min.code.length,
   gzip: gzipSize(min.code),
   source_bytes: Buffer.byteLength(source),
+  shell_file: shellFileName,
+  shell_hash: shellHash,
   debug: '/css/main.debug.css',
   targets: { chrome: 100, safari: 15, firefox: 100 },
 };

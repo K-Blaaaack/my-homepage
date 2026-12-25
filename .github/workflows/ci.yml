@@ -11,8 +11,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -21,19 +22,19 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Install
+      - name: Install dependencies
         run: npm ci
 
-      - name: Fetch content repo
-        run: node scripts/fetch-content.mjs
+      - name: Clean build (auto-prepare content repo)
+        run: npm run build:clean
 
-      - name: Build
-        run: npm run build
-
-      - name: Gates
+      - name: Gates (tokens / links / budget / url parity / architecture / unit tests / html-validate)
         run: npm run check
 
-      - name: Upload dist
+      - name: Browser E2E (SPA router, hash body cache, theme, tag & 404)
+        run: npm run test:e2e
+
+      - name: Upload dist artifact
         uses: actions/upload-artifact@v4
         with:
           name: dist

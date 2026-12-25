@@ -36,11 +36,29 @@ href = "/stack/"
 label = "STACK 技术栈"
 
 [[nav]]
-key = "profile"
-href = "/#profile"
-label = "PROFILE 档案"
-
-[[nav]]
 key = "about"
-href = "/#about"
+href = "/#profile"
 label = "ABOUT 关于"
+
+# ── 文章数据源与自建 CDN 配置（开屏线路优选读取这里） ──
+# 以后有自己的文章 CDN 服务器（如 Cloudflare R2/Workers、又拍、七牛、自建 Nginx 镜像）时：
+# 把 custom 的 enabled 改为 true，填入 base（例如 "https://cdn.k-black.top"）。
+# 目录约定默认是 {base}/{ref}/{path}，可用 custom_template 自定义（支持 {base} {owner} {repo} {ref} {path} {slug} 占位符）。
+[cdn]
+owner_repo = "K-Blaaaack/articles"
+branch = "main"
+probe_on_boot = true
+
+[cdn.custom]
+enabled = false
+base = ""               # 例如 "https://cdn.k-black.top"
+name = "自建CDN"
+kind = "custom"         # custom | jsdelivr | github-raw
+url_template = ""       # 留空则用默认目录约定；例："{base}/raw/{ref}/{path}"
+
+# 多个自建 CDN 节点（开屏并发测速择优；留空数组即可）
+[[cdn.nodes]]
+# id = "cn-cdn"
+# name = "国内CDN"
+# base = "https://cn-cdn.k-black.top"
+# url_template = "{base}/{ref}/{path}"

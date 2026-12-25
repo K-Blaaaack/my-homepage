@@ -1,43 +1,56 @@
-/* ============================================================================
-   K-BLACK · Arknights Visual System · L7 platform-mobile（移动断点）
-   ----------------------------------------------------------------------------
-   来源：assets/css/main.css §14 Responsive 的宽度/朝向媒体查询
-   （原 §14 末尾的 prefers-reduced-motion 已移入 motion.css 末尾，规则零改动）
-   ============================================================================ */
 
-/* ═══ 14 Responsive ═════════════════════════════════════════════════════ */
-/* 竖屏重排；orientation 必须与宽度上限组合，否则宽屏高窗口会误判为手机 */
-@media(max-width:768px),(max-width:1024px) and (orientation:portrait){
+@media(max-width:1024px){
   .nav-links{display:none}
+  .nav-tools{display:none}
   .burger{display:block}
-  .sec{padding:56px 16px}
-  .prof-grid,.about-grid,.links-grid{grid-template-columns:1fr}
-  /* 页脚改为单列：文字在上，logo 在下 */
-  .foot{grid-template-columns:1fr;grid-template-rows:auto auto auto;row-gap:16px;padding:32px 16px}
-  .foot-copy{grid-area:1/1}
-  .foot-links{grid-area:2/1}
-  .foot-logo{grid-area:3/1;justify-self:start}
+  .nav-right{margin-left:auto;gap:6px}
+  .nav-right [data-open-search]{display:none}
+  .nav-tool-btn{padding:0 8px;white-space:nowrap;font-size:10px;height:30px;min-width:48px}
+  .nav-action{height:30px;padding:0 10px;font-size:11px}
+  .nav-in{gap:10px}
 }
-
-/* ═══ V3 移动端阅读修正（390×844 / 360×640 实机截图，8 条） ═══════════════════
-   全部落在 max-width:768px —— 桌面 1440×1000 的计算值零变化（parity 逐声明校验）。
-   ① 顶栏透字：移动端放弃玻璃（rgba + blur），改实底 --ink，滚动时正文不再从 logo 后透出；
-   ④ pre 收紧 + 横向惯性滚动；⑤ 标题降级；⑥ 正文节奏；⑦ 表格横滚；⑧ 长串断行。
-   #3 行内代码的字号/内边距也放这里（桌面保持 13px / 2px 6px 不变）；
-   line-height:inherit 与 word-break:break-word 是纯新增，在 pages.css 里全局生效。 */
 @media(max-width:768px){
-  .nav{background:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none}
-  .post-content{overflow-wrap:anywhere}
-  /* 模板内联样式已搬进 pages.css 的 .post-header h1，这里只是普通覆盖（无需 !important） */
-  .post-header h1{font-size:24px}
+  .nav{position:sticky}
+  .nav-in{height:56px;padding:0 16px}
+  .nav-brand-sub{display:none}
+  .nav-brand-en{font-size:16px}
+  .sec{padding:52px 20px}
+  .hero{min-height:540px}
+  .hero-content{padding:32px 20px 20px}
+  .hero-title{font-size:clamp(2.6rem,13.5vw,3.6rem);letter-spacing:-.035em;position:relative;z-index:2}
+  .hero-ring{display:none}
+  .hero-content{justify-content:flex-end;padding-bottom:24px}
+  .hero-prefix{font-size:10px}
+  .hero-dock{gap:8px;padding:10px 16px}
+  .dock-left{font-size:9px}
+  .dock-btn{height:32px;padding:0 10px;font-size:11px}
+  .hero-ghost{font-size:clamp(4.5rem,26vw,8rem)}
+  .hero-tetra-ring{display:none}
+  .hero-dock{height:auto;flex-wrap:wrap;padding:12px 20px;gap:10px}
+  .dock-meta{display:none}
+  .prof-grid,.about-grid{grid-template-columns:1fr;gap:28px}
+  .prof-side{border-left:none;padding-left:0;border-top:1px solid var(--rule);padding-top:26px}
+  .sec-hd{flex-wrap:wrap;gap:12px}
+  .se{font-size:1.25rem}
+  .sz{font-size:1.5rem}
+  .news-featured{padding:22px 20px}
+  .news-feat-title{font-size:20px}
+  .news-body{display:block}
+  .news-date{margin-bottom:4px}
+  .news-item{display:grid;grid-template-columns:82px minmax(0,1fr) 16px;grid-template-rows:auto auto;gap:3px 10px;padding:13px 10px}
+  .news-tag{grid-column:1;grid-row:1;align-self:end}
+  .news-date{grid-column:1;grid-row:2;align-self:start;font-size:9px}
+  .news-body,.news-item > .news-title{grid-column:2;grid-row:1 / span 2}
+  .news-arrow{grid-column:3;grid-row:1 / span 2;align-self:center}
+  .news-summary{display:none}
+  .tab{padding:12px 14px;font-size:12px}
+  .tab[aria-selected="true"],.tab.on{padding-left:12px;padding-right:18px}
+  .foot-in{flex-direction:column;align-items:flex-start;gap:20px}
+  .loader-term-body{padding:12px 12px 4px;min-height:0;max-height:96px}
   .post-content h1{font-size:24px}
   .post-content h2{font-size:20px}
   .post-content h3{font-size:17px}
-  .post-content h4{font-size:15px}
-  .post-content p{margin-bottom:16px;line-height:1.75}
-  .post-content ul,.post-content ol{padding-left:22px}
-  .post-content code{font-size:.86em;padding:1px 5px}
-  .post-content pre{padding:14px;font-size:12.5px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-  .post-content pre code{font-size:12.5px}
+  .post-content pre{padding:14px;font-size:12.5px;overflow-x:auto}
   .post-content table{display:block;overflow-x:auto;white-space:nowrap}
+  .ovl-toc{display:none!important}
 }

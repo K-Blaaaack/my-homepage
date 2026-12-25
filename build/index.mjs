@@ -22,7 +22,7 @@ import { buildSearchIndex } from './search.mjs';
 import { sitemapXml, robotsTxt, rssXml } from './feeds.mjs';
 
 const STATIC_DIR = path.join(DIST_DIR, '..', 'static');
-const PROTECTED_DIRS = new Set(['css', 'js', 'img']);
+const PROTECTED_DIRS = new Set(['img']);
 
 function writeOut(rel, content) {
   const dest = path.join(DIST_DIR, rel);
@@ -68,7 +68,7 @@ async function main() {
   const routes = buildRoutes({ posts, pages, tags });
 
   const year = new Date().getUTCFullYear();
-  const renderer = createRenderer({ site, data, mediaIndex, assets, year, posts, pages });
+  const renderer = createRenderer({ site, data, mediaIndex, assets, year, posts, pages, tags });
 
   // 2) 全内存渲染，任何一篇坏掉都在写盘前失败
   const rendered = routes.map((route) => ({ route, html: renderer.renderRoute(route) }));
@@ -101,7 +101,7 @@ async function main() {
     description: `Recent content in Posts on ${site.title}`,
   });
   const robots = robotsTxt({ site });
-  const manifest = buildManifest({ site, posts, pages, tags });
+  const manifest = buildManifest({ site, posts, pages, tags, stack: data.stack, links: data.links });
   const searchIndex = buildSearchIndex({ posts });
 
   const xmlBytes =

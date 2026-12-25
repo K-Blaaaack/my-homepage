@@ -1,81 +1,23 @@
-/** 移植自 layouts/partials/news.html */
+/** 情报模块 */
 import { esc } from '../../build/html.mjs';
-import { monthPath, dayPath } from '../../build/config.mjs';
+import { dayPath } from '../../build/config.mjs';
 import { postItemTemplate } from './remote-tpl.mjs';
-
-const arrow = '<div class="news-arrow"><svg viewBox="0 0 7 15" width="7" height="15"><use href="#i-arrow"/></svg></div>';
-
-function featuredBlock(featured, defaultLinkText) {
-  if (!featured) return '';
-  const link = featured.link;
-  const linkHtml = link
-    ? `    <a href="${esc(link.url)}" class="news-feat-link"${link.external ? ' target="_blank"' : ''}>
-      ${esc(link.text || defaultLinkText)} <svg viewBox="0 0 7 15"><use href="#i-arrow"/></svg>
-    </a>
-`
-    : '';
-  return `  <div class="news-featured rv">
-    <div class="news-feat-tag">${esc(featured.tag)}</div>
-    <div class="news-feat-title">${esc(featured.title)}</div>
-    <div class="news-feat-date">${esc(featured.date)}</div>
-${linkHtml}  </div>
-`;
-}
+import { secHd } from './sec-hd.mjs';
 
 export function newsPartial({ home, news, posts }) {
   const copy = home.news || {};
   const limit = Number.isFinite(copy.latest_count) ? copy.latest_count : 5;
-  const latest = posts.slice(0, limit);
-  const postItems = latest
-    .map(
-      (post) => `    <a href="${esc(post.url)}" class="news-item rv" data-c="post">
-      <div class="news-tag">${esc(copy.post_tag || '文章')}</div>
-      <div class="news-body">
-        <div class="news-date">${dayPath(post.date)}</div>
-        <div class="news-title">${esc(post.title)}</div>
-      </div>
-      ${arrow}
-    </a>
-`
-    )
-    .join('');
-
-  const dataItems = ((news && news.items) || [])
-    .map(
-      (item) => `    <a href="${esc(item.url)}" class="news-item rv" data-c="${esc(item.category)}"${item.external ? ' target="_blank"' : ''}>
-      <div class="news-tag">${esc(item.tag)}</div>
-      <div class="news-body">
-        <div class="news-date">${esc(item.label)}</div>
-        <div class="news-title">${esc(item.title)}</div>
-      </div>
-      ${arrow}
-    </a>
-`
-    )
-    .join('');
-
-  const tabs = ((copy.tabs) || [])
-    .map((tab) => `    <button class="tab${tab.on ? ' on' : ''}" type="button" data-t="${esc(tab.key)}">${esc(tab.label)}</button>`)
-    .join('\n');
-
-  return `<div class="sec">
-  <div class="news-hd">
-    <div class="news-hd-left">
-      <div class="news-badge">${esc(copy.badge || 'BREAKING NEWS')}</div>
-    </div>
-  </div>
-${featuredBlock(news && news.featured, copy.default_link_text || '更多情报 READ MORE')}
-  <div class="tabs">
-${tabs}
-  </div>
-
-  <div class="news-list" id="newsList">
-    <div data-remote-list="home" data-limit="${limit}"></div>
-    <noscript>
-${postItems}
-    </noscript>
-${dataItems}
-  </div>
-${postItemTemplate()}
-</div>`;
+  const f = news && news.featured;
+  const staticRows = posts.slice(0, limit).map((p) =>
+    `<a class="r" href="${esc(p.url)}">${esc(p.title)}<b>${dayPath(p.date)}</b></a>`
+  ).join('');
+  const tabsHtml = (copy.tabs || []).map((t) => `<button class="tab${t.on ? ' on' : ''}" type="button" data-t="${esc(t.key)}">${esc(t.label)}</button>`).join('');
+  return `<section class="sec" id="dispatch">${secHd('DISPATCH', '情报与档案库')}
+${f ? `<div class="notice"><b class="tag-a">${esc(f.tag)}</b><span>${esc(f.title)}</span><span class="notice-d">${esc(f.date)}</span></div>` : ''}
+<div class="mod"><header class="mod-hd">情报索引<span class="mh-r" id="newsCount"></span></header>
+<div class="filter-bar"><div class="tabs">${tabsHtml}</div><div class="filter-r"><label class="mini-search"><input type="search" id="postFilter" placeholder="筛选列表…"></label><div class="seg-mini"><button type="button" aria-pressed="true" data-sort="date">日期</button><button type="button" aria-pressed="false" data-sort="read">时长</button></div></div></div>
+<div class="tag-filter-bar" id="tagBar" hidden><span></span><button type="button" id="tagClear">×</button></div>
+<div id="newsList">${staticRows}</div>
+<footer class="mod-ft"><span class="mf-note" id="listNote"></span><a href="/posts/" class="more-posts">更多文章 →</a><div class="pager-caps"><button type="button" id="pgPrev">‹</button><b id="pgNum">01</b><span id="pgTotal">01</span><button type="button" id="pgNext">›</button></div></footer></div>
+${postItemTemplate()}</section>`;
 }

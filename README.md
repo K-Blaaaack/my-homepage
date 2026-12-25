@@ -1,80 +1,84 @@
 # K-BLACK 个人站 · V3
 
-> 自有 Node 构建内核 + 运行时内核 + 真实启动序列。**没有 Hugo，没有前端框架。**
-> 文章不在这里：[K-Blaaaack/articles](https://github.com/K-Blaaaack/articles)。
+> 零前端框架 · 自有 Node 构建内核 + 四层运行时壳（数据 / 路由 / 正文缓存 / 视图投影）
+> 架构参考 [Wry-Zen/Strata](https://github.com/Wry-Zen/Strata) 的「写作与发布彻底分离」，视觉与开屏参考《明日方舟：终末地》工业语言。
+> 文章与媒体在独立仓库 [K-Blaaaack/articles](https://github.com/K-Blaaaack/articles)。
 
-## 结构
+## 架构分层（互不越界，单一数据流）
 
+| 层 | 文件 | 职责（绝不碰其它层的内部状态） |
+| --- | --- | --- |
+| 数据层 | `src/core/data.js` | 持有清单、标签、技术栈、外链状态；本地 `/meta.json` **只拉一次**（共享 Promise）；通过 `prepareLine()` 在启动时做线路优选，然后并发同步远端清单。纯状态 + 发布订阅，**零 DOM**。 |
+| 源适配层 | `src/core/sources.js` | 统一管理公共 jsDelivr 多节点、GitHub raw 兜底与**自建文章 CDN**。负责 URL 生成、延迟探测与线路优选。 |
+| 路由层 | `src/core/router.js` | URL ↔ 视图状态单向映射（`/`、`/posts/`、`/posts/<slug>/`、`/#profile` 等）。打开文章压一条 `pushState`，`J`/`K` 翻篇用 `replaceState`（后退一步即回列表，不积累垃圾历史）。**零 DOM**。 |
+| 正文层 | `src/core/content.js` | 以文章 `hash` 为缓存键写入浏览器 **Cache Storage**：`hash` 未变直接 0 网络请求命中；本地构建预渲染正文若与当前 `hash` 一致则直接命中；图片路径自动重写到选中线路的 CDN。`marked` / `highlight.js` 本地按需分包。 |
+| 视图层 | `src/shell/app.js`、`src/shell/search.js` | 订阅数据层与路由层渲染 DOM。只改自己视图内的 DOM，不再与数据层互相覆盖。 |
+| 开屏层 | `src/shell/loader.js` + `templates/partials/loader.mjs` | 复刻终末地官网开屏：左缘竖向黄进度条（竖屏底部横向）+ 弹簧物理读数（stiffness 120 / damping 20）+ 背景随进度对焦 + 黄幕 `scaleX` 扫屏退场。**开屏进度直接由线路优选、清单拉取、图纸解码与字体就绪这些真实任务驱动**。 |
+
+## 自建文章 CDN（为中国大陆加速预留）
+
+配置入口在 `data/site.toml` 的 `[cdn]` 段，改完运行 `npm run build` 即自动注入所有页面：
+
+```toml
+[cdn]
+owner_repo = "K-Blaaaack/articles"
+branch = "main"
+probe_on_boot = true   # 启用开屏测速决定线路（默认开启）
+
+[cdn.custom]
+enabled = true         # 开启后，开屏时会对所有 CDN 节点做真实测速并自动选线
+base = "https://cdn.k-black.top"
+name = "国内加速CDN"
+kind = "custom"        # custom | jsdelivr | github-raw
+url_template = "{base}/{ref}/{path}"   # 默认路径约定；支持自定义占位符
 ```
-build/        构建内核（12 模块）：content / markdown / media / routes / render / feeds / manifest / search
-templates/    模板（22 文件）：_default / posts / stack / 404 / partials
-src/styles/   样式 7 层（tokens → base → components → pages → motion → platform-*）
-src/js/       运行时（store / boot / overlay / platform / main / tetra）
-scripts/      编排与门禁：build-all / build-css / build-js / fetch-content / serve / check-*
-data/         站点文案（site.toml / home.toml）
-static/       直通资源（_headers 等）
-dist/         产物（gitignore）
-docs/         架构文档与 runbook
-```
+
+### URL 模板占位符与自建 CDN 目录约定
+
+- `{base}`：CDN 根域名；`{ref}`：分支或 commit；`{path}`：仓库内相对路径（已百分号编码）；`{slug}`：文章 slug；`{owner}` / `{repo}`：仓库归属。
+- 默认约定 `url_template = "{base}/{ref}/{path}"` 时，你的 CDN 服务器需要能提供：
+  - 清单：`GET {base}/main/meta.json`
+  - 正文：`GET {base}/main/posts/<slug>/index.md`
+  - 图片附件：`GET {base}/main/posts/<slug>/<图片相对路径>`（浏览器里的图片地址会自动重写到当前选中的 CDN 上！）
+- **CORS 要求**：自建 CDN 响应头必须包含 `Access-Control-Allow-Origin: *`（或你的站点域名），前端跨域 fetch 才能读到内容。
+- **多节点**：可在 `[[cdn.nodes]]` 下配置多个 CDN 节点，开屏并发测速，优先使用延迟最低的自建节点；全部自建节点挂掉时**自动回退** jsDelivr 多节点（主站 / Fastly / Gcore / Cloudflare）。
+- **临时灰度测试（无需改代码）**：在浏览器地址栏加 `?cdn=https://你的CDN域名` 即可临时强制走该 CDN（`?cdn=off` 恢复），或用 `?cdn=...&cdn_tpl=...` 指定模板。
+- **部署到 CDN 同步内容**：内容仓库（`K-Blaaaack/articles`）结构为 `meta.json` + `posts/<slug>/index.md` + 同目录图片。只需在文章仓库 push 后，用 CI 把 `posts/`、`meta.json` 同步（rsync / ossutil / rclone / wrangler r2 object put）到你的 CDN 源站即可。
 
 ## 命令
 
-> 需要 Node ≥ 22.22（html-validate 11 的硬要求；CI 与 Cloudflare Pages 均用 24）。
-
+需要 **Node ≥ 22.22**（推荐 24，见 `.nvmrc`）。
 
 ```bash
 npm ci
-node scripts/fetch-content.mjs      # 克隆内容仓库到 .cache/content（已有 ../articles 时自动用同级目录）
-npm run build                       # css → js → site，产物在 dist/
-npm run serve                       # http://127.0.0.1:4173
-npm run check                       # tokens / boot / links / budget / parity / css / html
+npm run build           # 自动准备内容仓库（git clone 失败自动走 zip 包）→ css → js → site
+npm run build:clean     # 清空 dist/ 后全量构建
+npm run serve           # 本地预览 http://127.0.0.1:4173（模拟 _headers 缓存与安全头）
+npm run check           # 全部门禁：tokens / links / budget / url parity / architecture / 单元测试 / html-validate
+npm run test:e2e        # 无头 Chrome 全流程测试（壳内路由、哈希缓存 0 请求、搜索、标签页、主题）
+npm run test:cdn        # CDN 开屏选线 + 故障回退 + 黄幕扫屏退场专项验收
 ```
 
-构建也可指定内容源：
+## 部署（Cloudflare Pages）
 
-```bash
-CONTENT_DIR=/path/to/articles npm run build
+`npm run build` 产出的 `dist/` 可直接部署到 Cloudflare Pages：
+- **构建命令**：`npm run build`
+- **输出目录**：`dist`
+- **环境变量**：`NODE_VERSION=24`
+- 仓库根目录 `functions/posts/[[slug]].js` 会在新文章已 push 但未重建时验证仓库确实存在该文后返回 `200` 阅读壳；**不存在的地址返回真正的 HTTP 404**（不会把乱输地址当 200 被搜索引擎收录）。
+- `static/_headers` 为指纹 CSS/JS 配置 `max-age=31536000, immutable`；`meta.json` 配置 `must-revalidate`。
+- `.github/workflows/ci.yml` 每次 push 自动跑全门禁 + 浏览器 E2E；`deploy.yml` 配置了 Cloudflare 凭据后可自动发布。
+
+## 目录
+
 ```
-
-## 实时更新（不需要重新构建）
-
-HTML 里只有骨架，内容全部运行时拉取：
-
-1. 文章页的正文容器初始只有一个加载态，静态正文在 `<noscript>` 里，JS 开着时不参与渲染；
-2. 打开文章页 → 拉 `posts/<slug>/index.md`（raw → jsDelivr `@<commit>` → `@main`），渲染完整体替换，不闪旧内容；
-3. 列表容器初始为空 → 拉 `meta.json`（`no-cache`）后渲染条目；刷新只在列表提供，且仅当已渲染过、后来又拉到新增时才提示；
-4. 内容源不可达 → 把 `<noscript>` 的静态版解析回可见 DOM，加一行「内容仓库暂时不可达 · 显示构建版本」+ 重试；
-5. 未构建的新 slug → `functions/posts/[[slug]].js` 把 404 外壳以 **200** 返回（`x-kb-shell: runtime`），不需要为了状态码重建站点。
-
-代价：每次访问多一次网络往返；入口 gzip 6.2 KB，marked 与 hljs 都按需加载。
-
-## 设计要点
-
-- **静态 MPA**：81 页，URL 与迁移前 1:1（`/posts/<slug>/`、`/tags/<slug>/`、中文路径不变）。
-- **启动序列是真的**：6 个检查点各对应一次真实工作（动态 import、fetch meta.json、fetch 搜索索引、图片 decode、视图挂载），失败会红行并可重试，不是定时器演的。规格见 [31-boot-sequence-spec.md](docs/architecture/31-boot-sequence-spec.md)。
-- **渐进增强**：无 JS 时正文立即可见、遮罩不出现；JS 加载失败有 `onerror` + 4s watchdog 三层兜底。
-- **零框架**：运行时入口 gzip ≈ 5.8 KB，覆盖层按需分包；CSS gzip ≈ 7.2 KB。
-
-## 体积预算（门禁强制）
-
-| 项 | 上限 | 当前 |
-|---|---|---|
-| CSS | 9.9 KB | 7.26 KB |
-| JS 入口 | 6.5 KB | 5.97 KB |
-| 首页 HTML | 4.5 KB | 4.40 KB |
-| 单页 HTML | 55 KB | 34.5 KB |
-
-## 发布
-
-Cloudflare Pages，Git 集成，push `main` 自动构建。
-构建命令 `npm ci && node scripts/fetch-content.mjs && npm run build`，输出目录 `dist`。
-详见 [docs/runbook.md](docs/runbook.md)。
-
-## 文档
-
-- [00-current-state.md](docs/architecture/00-current-state.md) 迁移前审计
-- [30-nextgen-v3-plan.md](docs/architecture/30-nextgen-v3-plan.md) V3 规划
-- [31-boot-sequence-spec.md](docs/architecture/31-boot-sequence-spec.md) 启动序列规格
-- [32-delivery-and-access.md](docs/architecture/32-delivery-and-access.md) 部署与权限实测
-- [40-implementation-contract.md](docs/architecture/40-implementation-contract.md) 实施契约
-- [50-v3-integration-report.md](docs/architecture/50-v3-integration-report.md) 集成验收报告
+build/        构建内核（content / markdown / media / routes / render / feeds / manifest / search）
+templates/    页面与组件模板
+src/core/     运行时纯逻辑层：data / sources / router / content / rank / emitter
+src/shell/    视图层：app / search / loader
+src/styles/   样式：tokens（唯一色值源头）/ base / components / pages / motion / platform-* / shell
+data/         站点配置（site.toml 含 [cdn] 数据源配置）与文案
+static/       直通资源（_headers / 字体 / 图纸 SVG / 开屏背景）
+functions/    Cloudflare Pages Functions（/posts/* 兜底）
+scripts/      构建与生产门禁、E2E 测试
+```

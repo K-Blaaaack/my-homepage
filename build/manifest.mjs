@@ -2,7 +2,7 @@
 
 import { absUrl, encodePath, isoShanghai, nowIso } from './config.mjs';
 
-export function buildManifest({ site, posts, pages, tags }) {
+export function buildManifest({ site, posts, pages, tags, stack, links }) {
   return {
     version: 1,
     generated_at: nowIso(),
@@ -24,6 +24,8 @@ export function buildManifest({ site, posts, pages, tags }) {
     })),
     pages: pages.map((page) => ({ slug: page.slug, title: page.title, url: page.url })),
     tags: tags.map((tag) => ({ name: tag.name, slug: tag.slug, count: tag.count, url: tag.url })),
+    stack: stack && stack.groups ? stack.groups : [],
+    links: links && links.items ? links.items : [],
   };
 }
 

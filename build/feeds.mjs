@@ -15,7 +15,7 @@ export function sitemapXml({ site, routes, posts, tags }) {
   const tagNewest = new Map(tags.map((t) => [t.slug, latestDate(t.posts)]));
 
   const entries = routes
-    .filter((r) => r.kind !== '404')
+    .filter((r) => r.kind !== '404' && !(r.page && (r.page.noindex || r.page.draft || r.page.slug === '测试' || r.page.slug === 'wip')) && !(r.post && (r.post.noindex || r.post.draft)))
     .map((route) => {
       const loc = absUrl(site, encodePath(route.url));
       let lastmod = null;

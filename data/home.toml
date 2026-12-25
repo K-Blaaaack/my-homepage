@@ -14,7 +14,7 @@ default_link_text = "更多情报 READ MORE"
 latest_count = 5
 
 [profile]
-label = "PROFILE 档案"
+label = "ABOUT 关于"
 intro_label = "INTRODUCTION"
 intro_title = "关于我"
 intro = [

@@ -1,14 +1,13 @@
-/** 移植自 layouts/index.html（首页 = nav + hero + news + profile + about） */
 import { heroPartial } from './partials/hero.mjs';
 import { newsPartial } from './partials/news.mjs';
 import { profilePartial } from './partials/profile.mjs';
-import { aboutPartial } from './partials/about.mjs';
+import { profileAboutPartial } from './partials/profile-about.mjs';
 
-export function homeMain({ site, home, news, posts }) {
+export function homeMain({ home, news, posts, site }) {
   return [
-    heroPartial({ hero: home.hero || {} }),
-    newsPartial({ home, news, posts }),
-    profilePartial({ profile: home.profile }),
-    aboutPartial({ about: home.about, site }),
+    heroPartial({ hero: (home && home.hero) || {} }),
+    newsPartial({ home: home || {}, news: news || {}, posts: posts || [] }),
+    profilePartial(),
+    profileAboutPartial({ profile: (home && home.profile) || {}, about: (home && home.about) || {}, site }),
   ].join('\n');
 }

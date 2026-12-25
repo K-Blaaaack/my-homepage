@@ -1,48 +1,39 @@
 /**
- * main.js —— 运行时入口（<script type="module">）。
- * 职责只有三件：建 store、探测平台、驱动 boot。其余全部在动态分包里。
+ * main.js —— 唯一入口（~1.5KB）。
+ *
+ * 装配四层架构 + 开屏真实测速：
+ *   core/data.js      数据层（含 prepareLine 开屏线路优选 + meta 单次拉取）
+ *   core/router.js    路由层（URL ↔ 状态单向映射）
+ *   core/content.js   正文层（按 hash 的 Cache Storage 缓存，按需加载）
+ *   shell/app.js      壳视图投影层（按需分包）
+ *   shell/loader.js   开屏层（测速节拍驱动，测完线路才揭开）
  */
-import { createStore } from './store.js';
-import { detectPlatform, applyPlatform } from './platform.js';
-import { boot, releaseLoader } from './boot.js';
 
-const params = new URLSearchParams(location.search);
-const mode = params.get('boot');
-const store = createStore();
-const platform = applyPlatform(detectPlatform(window), document);
+import { createDataLayer } from '../core/data.js';
+import { createRouter } from '../core/router.js';
+import { detectPlatform } from './platform.js';
 
-store.setPrefs({
-  platform: platform.platform,
-  pointer: platform.pointer,
-  reducedMotion: platform.reducedMotion,
-  connection: platform.connection,
-  kernel: params.get('kernel') !== '0',
+const doc = document;
+const win = window;
+const platform = detectPlatform(win);
+const dataLayer = createDataLayer({ doc, win });
+const router = createRouter({ win });
+
+win.__kb = { dataLayer, router, platform };
+
+import('../shell/app.js').then(({ startApp }) => {
+  startApp({ doc, win, dataLayer, router });
+}).catch((err) => {
+  console.error('[kb] 壳视图加载失败，回退为静态页面', err);
+  doc.documentElement.classList.remove('js');
+  doc.documentElement.classList.add('no-js');
 });
-store.setBoot({ debug: mode === 'debug', replay: mode === '1' || mode === 'debug' });
 
-// 安全网：任何未捕获异常 / 未处理拒绝都不允许留下黑屏遮罩
-function emergency(err) {
-  try {
-    store.setBoot((b) => ({ phase: 'fail', errors: { ...b.errors, runtime: String((err && err.message) || err) } }));
-    releaseLoader(document);
-  } catch { /* 忽略 */ }
-}
-window.addEventListener('error', (e) => emergency(e.error || e.message));
-window.addEventListener('unhandledrejection', (e) => emergency(e.reason));
-
-// 首页主视觉：正四面体（独立分包）。不等 boot —— 它是首屏的一部分，越早下载越好。
-if (document.documentElement.dataset.page === 'home') {
-  import('./tetra.js')
-    .then((m) => m.init({ doc: document, win: window, platform, store }))
-    .catch(() => {});
-}
-
-boot({ store, platform, params, kernel: params.get('kernel') !== '0' })
-  .then((r) => {
-    if (r && r.ok) store.setBoot({ phase: r.degraded ? 'degraded' : 'ready' });
-    else if (r && r.ok === false) store.setBoot({ phase: 'fail' });
-  })
-  .catch(emergency);
-
-// 调试出口（?boot=debug 时配合 performance.getEntriesByName('boot:*') 使用）
-window.__kb = Object.assign(window.__kb || {}, { store, platform, boot });
+import('../shell/loader.js').then(({ runLoader }) => {
+  runLoader({ doc, win, dataLayer });
+}).catch(() => {
+  const l = doc.getElementById('loader');
+  if (l) l.style.display = 'none';
+  const mw = doc.getElementById('mainWrap');
+  if (mw) mw.style.opacity = '1';
+});

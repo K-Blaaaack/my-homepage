@@ -1,84 +1,180 @@
-/* ============================================================================
-   K-BLACK · Arknights Visual System · L1 tokens（令牌层）
-   ----------------------------------------------------------------------------
-   层职责：唯一令牌权威。全仓 :root 只允许出现在本文件；其它层只准消费 var(--x)。
-   来源：assets/css/main.css §02 Design Tokens —— 逐值搬运，既有数值一个未改。
-   V3 新增令牌只做两件事：① 把原文件里散落的十六进制/rgba 字面量收归令牌
-   （计算值与原文件完全一致，见 check-css-parity.mjs 的 var 解析比对）；
-   ② 预留覆盖层 z 轴常量。
-   ============================================================================ */
+/* L1 tokens：终末地工业编辑风 · 唯一令牌权威（hex 只允许出现在本文件） */
+
+@font-face{font-family:"Archivo";font-style:normal;font-weight:400 800;font-stretch:75% 125%;font-display:swap;
+  src:url("/fonts/archivo.woff2") format("woff2")}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:400 700;font-display:swap;
+  src:url("/fonts/outfit.woff2") format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:400 700;font-display:swap;
+  src:url("/fonts/space-grotesk.woff2") format("woff2")}
 
 :root{
-  /* — Ink 墨阶：近黑基底，靠灰阶差营造纵深 — */
-  --ink:#080a0b;          /* 舞台基底 */
-  --ink-2:#0e1112;        /* 面板 */
-  --ink-3:#141819;        /* 浮层 / 悬停底 */
-  --ink-4:#1a1f21;        /* 激活底 */
-  --rule:#242a2d;         /* 1px 分隔线 */
-  --line:#333b3f;         /* 边框线 */
-  --line-h:#4a5459;       /* 悬停边框 */
+  color-scheme:light;
+  /* 表面（亮） */
+  --ink:#ffffff;
+  --ink-2:#fafafa;
+  --ink-3:#f2f2f2;
+  --ink-4:#e6e6e6;
+  --ink-sunken:#f2f2f2;
+  --inverse:#191919;
+  --inverse-2:#282828;
+  --inverse-ink:#ffffff;
 
-  /* — Paper 纸阶：文字 — */
-  --paper:#f4f6f6;        /* 一级：标题 / 核心数值 */
-  --paper-2:#c3cbcd;      /* 二级：正文 */
-  --muted:#8d9396;        /* 三级：注释 / 时间戳 */
-  --disabled:#5a6165;
+  /* 线 */
+  --rule:#d9d9d9;
+  --line:#d9d9d9;
+  --line-h:#b3b3b3;
+  --line-strong:#b3b3b3;
 
-  /* — Signal 信号色：选中 / 进度 / 主操作，占画面 <15% — */
-  --signal:#18d1ff;
-  --signal-d:#0f9dc4;
-  --signal-dim:rgba(24,209,255,.12);
+  /* 文字（亮） */
+  --paper:#191919;
+  --paper-2:#383838;
+  --muted:#626262;
+  --disabled:#b3b3b3;
+  --on-inverse:#fafafa;
+  --on-inverse-2:#b3b3b3;
 
-  /* — State 状态色：仅表状态，不作装饰 — */
-  --state:#c8eb21;        /* 成功 / 可用 / 下载 */
-  --warn:#e0a34a;         /* 损耗 / 物资 / 倒计时 */
-  --danger:#e0524f;       /* 危险 / 失败 */
+  /* 信号与角色色 */
+  --signal:#fffa00;
+  --signal-d:#eeea00;
+  --signal-deep:#e6de01;
+  --signal-dim:rgba(255,250,0,.16);
+  --accent-ink:#6b5d00;
+  --on-signal:#191919;
+  --state:#007f43;
+  --gain:#bce41d;
+  --notice:#fc6c00;
+  --info:#25759f;
+  --data:#2a84b4;
+  --warn:#b74e00;
+  --danger:#de0909;
 
-  /* — 兼容层：既有类名的旧变量 — */
-  --black:var(--ink); --dark:var(--ink-2);
+  /* 按钮 */
+  --btn-control:#383838;
+  --btn-control-h:#484848;
+  --btn-on:#eeeeee;
+  --btn-disabled:#b3b3b3;
+  --btn-on-disabled:#626262;
+
+  /* 兼容别名（模板/JS 既有引用） */
+  --black:var(--ink); --dark:var(--ink-3);
   --card:var(--ink-2); --card-h:var(--ink-3);
   --border:var(--line); --border-h:var(--line-h);
-  --text:var(--paper); --dim:var(--paper-2);
-  --accent:var(--signal); --gold:var(--warn);
+  --text:var(--paper); --dim:var(--muted);
+  --accent:var(--signal); --gold:var(--accent-ink);
 
-  /* — Type：生产字体族的安全替代，逐级回退，不自托管 — */
-  --cjk:"Noto Sans SC","Source Han Sans SC","HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei",sans-serif;
-  --display:"Arial Narrow","Roboto Condensed","DIN Condensed","Bebas Neue","Hanson Bold",var(--cjk);
-  --tech:"Space Grotesk","IBM Plex Sans","Outfit",system-ui,var(--cjk);
-  --serif:"Noto Serif SC","Source Han Serif SC","Playfair Display",Georgia,serif;
-  --mono:"IBM Plex Mono","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  /* 点云 tetra.js 取色 */
+  --tetra-core:#191919;
+  --tetra-accent:#b8a800;
+  --tetra-danger:#de0909;
+
+  /* 字体 */
+  --cjk:"HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
   --font:var(--cjk);
+  --display:"Archivo","Bahnschrift","Arial Narrow",var(--cjk);
+  --latin:"Outfit","Archivo",var(--cjk);
+  --tech:"Space Grotesk","Bahnschrift",system-ui,var(--cjk);
+  --mono:"JetBrains Mono","JetBrains Maple Mono",Consolas,monospace;
+  --serif:Georgia,"Noto Serif SC",serif;
 
-  /* — 字距：显示标题收紧，微标签放开 — */
-  --ls-display:-.045em; --ls-title:-.025em; --ls-body:0; --ls-micro:.16em; --ls-caps:.12em;
+  --ls-display:-.03em; --ls-title:-.01em; --ls-body:0; --ls-micro:.12em; --ls-caps:.06em;
 
-  /* — Geometry：0 圆角；切角为精确 45° 直线切割 — */
-  --cut-lg:14px; --cut-md:10px; --cut-sm:7px; --cut-xs:4px;
+  /* 几何与切角（默认直角，按钮/页签 4px） */
+  --cut-lg:14px; --cut-md:10px; --cut-sm:6px; --cut-xs:4px;
+  --r-btn:4px; --r-tag:2px;
 
-  /* — Motion：直接交互 180–350ms；区块显现 700ms；注意力循环 1.6–2.4s — */
-  --t-fast:.18s; --t-base:.28s; --t-slow:.35s; --t-reveal:.7s;
-  --ease:cubic-bezier(.22,.8,.2,1);
-  --ease-out:ease-out;
+  /* 阴影（全部零偏移） */
+  --sh-xs:0 0 4px rgba(0,0,0,.22);
+  --sh-sm:0 0 8px rgba(0,0,0,.22);
+  --sh-md:0 0 12px rgba(0,0,0,.24);
+  --sh-lg:0 0 24px rgba(0,0,0,.28);
+  --sh-rail:0 0 12px rgba(0,0,0,.08);
 
-  /* — Texture — */
-  --stripe:repeating-linear-gradient(-45deg,rgba(244,246,246,.14) 0 2px,transparent 2px 6px);
-  --grid-4:linear-gradient(rgba(244,246,246,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(244,246,246,.028) 1px,transparent 1px);
-  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+  /* 动效（短、硬，无过冲） */
+  --t-fast:.2s; --t-base:.3s; --t-slow:.35s; --t-reveal:.3s;
+  --ease:ease; --ease-out:ease-out;
 
-  /* — V3 新增：语法高亮字符串色（原 §11 .chroma .s 内联 #7fb8c4 收归令牌） — */
-  --code-str:#7fb8c4;
+  /* 纹理 */
+  --hatch:repeating-linear-gradient(-45deg,rgba(25,25,25,.06) 0 1.5px,transparent 1.5px 4.24px);
+  --hatch-dark:repeating-linear-gradient(-45deg,rgba(255,255,255,.08) 0 1.5px,transparent 1.5px 4.24px);
+  --dots:radial-gradient(circle,rgba(25,25,25,.08) 1px,transparent 1.4px);
+  --stripe:var(--hatch);
+  --grid-4:linear-gradient(rgba(25,25,25,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(25,25,25,.05) 1px,transparent 1px);
+  --noise:none;
+  --glow-1:transparent; --glow-2:transparent; --glow-3:transparent;
+  --scanline:transparent;
+  --nav-bg:rgba(255,255,255,.96);
+  --mob-bg:#ffffff;
+  --hero-veil:transparent;
+  --ovl-veil:rgba(0,0,0,.5);
 
-  /* — V3 新增：原内联 rgba 收归令牌（计算值与原文件逐字节等价） — */
-  --glow-1:rgba(24,209,255,.055);   /* .orb-1 光池 */
-  --glow-2:rgba(24,209,255,.04);    /* .orb-2 光池 */
-  --glow-3:rgba(200,235,33,.022);   /* .orb-3 光池 */
-  --scanline:rgba(0,0,0,.05);       /* .hero-scanlines CRT 扫描线 */
-  --nav-bg:rgba(8,10,11,.86);       /* .nav 顶栏底 */
-  --mob-bg:rgba(8,10,11,.97);       /* .mob 移动菜单底 */
-  --hero-veil:rgba(0,0,0,.58);      /* .hero-bg 边缘压暗 */
-  --ovl-veil:rgba(0,0,0,.72);       /* V3 覆盖层遮罩（搜索 backdrop） */
+  /* 语法高亮（亮底） */
+  --code-str:#0f766e; --code-kw:#7c3aed; --code-fn:#1d4ed8; --code-num:#b45309;
 
-  /* — V3 新增：z 轴常量（覆盖层 / 终端 / toast；既有层叠值原样收归） — */
-  --z-base:0; --z-content:1; --z-mob:99; --z-nav:100;
-  --z-ovl:9000; --z-terminal:9999; --z-toast:10000;
+  --reg-m:#ec008c; --reg-c:#00aeef; --reg-y:#fff200;
+  --slug-bg:#d9d9d9; --slug-arrow:#231815;
+  --code-bg:#141414; --code-ink:#e6e6e6;
+  --footer-bg:#1f1f1f; --footer-muted:#b3b3b3; --footer-link:#d9d9d9; --footer-dim:#737373;
+  --glass-dark:rgba(255,255,255,.12); --on-glass:#ffffff;
+  --hi-kw:#c4b5fd; --hi-num:#ffa657; --hi-str:#7ce38b; --hi-fn:#79c0ff; --hi-cm:#8b949e; --hi-err:#ff7b72; --hi-dk:#79c0ff;
+  --splash-bg:#141414; --splash-muted:#8a8a8a; --splash-sub:#b3b3b3; --splash-ok:#f74040; --splash-ink:#d9d9d9; --splash-line:#242424; --splash-mut:#666666;
+  --dot-dark:rgba(25,25,25,.1); --dot-dark-h:rgba(25,25,25,.2);
+
+  --grp-1:#fc6c00; --grp-2:#2a84b4; --grp-3:#06a2a2; --grp-4:#904ef0; --grp-5:#9c7a00; --grp-6:#626262; --grp-7:#de0909;
+  --slot-bg:rgba(25,25,25,.12);
+  --white:#ffffff;
+
+  --nav-logo: url(/img/logo-wide-black.svg);
+  /* z 轴 */
+  --z-base:0; --z-content:1; --z-mob:950; --z-nav:200;
+  --z-ovl:900; --z-terminal:1000; --z-toast:1100;
 }
+
+[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#141414;
+  --ink-2:#1f1f1f;
+  --ink-3:#282828;
+  --ink-4:#383838;
+  --ink-sunken:#0d0d0d;
+
+  --rule:#383838;
+  --line:#383838;
+  --line-h:#626262;
+  --line-strong:#626262;
+
+  --paper:#fafafa;
+  --paper-2:#e0e0e0;
+  --muted:#b3b3b3;
+  --disabled:#626262;
+
+  --accent-ink:#fffa00;
+  --state:#00d872;
+  --warn:#fc6c00;
+  --danger:#f74040;
+  --info:#2d8fc2;
+
+  --btn-control:rgba(255,255,255,.2);
+  --btn-control-h:rgba(255,255,255,.3);
+  --btn-on:#eeeeee;
+  --btn-disabled:#282828;
+  --btn-on-disabled:#626262;
+
+  --tetra-core:#fafafa;
+  --tetra-accent:#fffa00;
+
+  --sh-xs:0 0 4px rgba(0,0,0,.45);
+  --sh-sm:0 0 8px rgba(0,0,0,.5);
+  --sh-md:0 0 12px rgba(0,0,0,.5);
+  --sh-lg:0 0 24px rgba(0,0,0,.55);
+  --sh-rail:0 0 12px rgba(0,0,0,.4);
+
+  --hatch:repeating-linear-gradient(-45deg,rgba(255,255,255,.06) 0 1.5px,transparent 1.5px 4.24px);
+  --dots:radial-gradient(circle,rgba(255,255,255,.08) 1px,transparent 1.4px);
+  --grid-4:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  --nav-bg:rgba(20,20,20,.96);
+  --mob-bg:#141414;
+  --ovl-veil:rgba(0,0,0,.7);
+
+  --code-str:#7ce38b; --code-kw:#d2a8ff; --code-fn:#79c0ff; --code-num:#ffa657;
+
+  --nav-logo: url(/img/logo-wide.svg);}

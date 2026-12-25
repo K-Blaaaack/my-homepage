@@ -17,7 +17,9 @@ export function headMeta({ site, page }) {
     `<meta property="og:url" content="${esc(canonical)}">`,
     `<meta property="og:image" content="${esc(image)}">`,
     `<meta name="twitter:card" content="summary">`,
+    `<link rel="alternate" type="application/rss+xml" title="RSS" href="/index.xml">`,
   ];
+  if (page.noindex) tags.push(`<meta name="robots" content="noindex, follow">`);
   if (page.jsonLd) tags.push(`<script type="application/ld+json">${jsonld(page.jsonLd)}</script>`);
   return tags.join('\n');
 }

@@ -8,20 +8,22 @@
     "node": ">=22.22.0"
   },
   "scripts": {
-    "build": "node scripts/build-all.mjs",
+    "build": "node scripts/prepare-content.mjs && node scripts/build-all.mjs",
+    "build:clean": "node scripts/clean-dist.mjs && npm run build",
     "build:css": "node scripts/build-css.mjs",
     "build:js": "node scripts/build-js.mjs",
-    "build:site": "node build/index.mjs",
-    "fetch:content": "node scripts/fetch-content.mjs",
+    "build:site": "node scripts/prepare-content.mjs && node build/index.mjs",
+    "fetch:content": "node scripts/prepare-content.mjs",
     "serve": "node scripts/serve.mjs",
     "check": "node scripts/check-all.mjs",
-    "check:links": "node scripts/check-links.mjs",
-    "check:budget": "node scripts/check-budget.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "check:boot": "node scripts/check-boot.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
+    "check:links": "node scripts/check-links.mjs",
     "check:parity": "node scripts/check-parity.mjs",
-    "check:css": "node scripts/check-css-parity.mjs",
-    "check:remote": "node scripts/check-remote.mjs"
+    "check:arch": "node scripts/check-architecture.mjs",
+    "check:content": "node scripts/test-content-cache.mjs",
+    "test:e2e": "node scripts/test-e2e.mjs",
+    "test:cdn": "node scripts/test-cdn-boot.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

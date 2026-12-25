@@ -17,6 +17,7 @@ export const CONTENT_FALLBACK =
 export const DIST_DIR = path.join(ROOT, 'dist');
 export const STATIC_DIR = path.join(ROOT, 'static');
 export const DATA_DIR = path.join(ROOT, 'data');
+export const BUILD_AT = new Date().toISOString();
 
 /** CONTENT_DIR 优先；否则 .cache/content；再否则同级 ../articles（本地双仓开发）（契约 §3.1） */
 export function resolveContentDir() {
@@ -46,6 +47,25 @@ function required(obj, key, file) {
 }
 
 /** 站点级配置（原 hugo.toml [params] 的迁移落点，见契约 §3.6） */
+export function buildSourcesConfig(site) {
+  const cdn = (site._raw && site._raw.cdn) || {};
+  const customRaw = cdn.custom || {};
+  const custom = (customRaw.enabled && customRaw.base)
+    ? { id: 'custom-main', name: customRaw.name || '自建CDN', kind: customRaw.kind || 'custom', base: customRaw.base, url_template: customRaw.url_template || '', urlTemplate: customRaw.url_template || '' }
+    : null;
+  const nodes = Array.isArray(cdn.nodes) ? cdn.nodes.filter((n) => n && n.base).map((n, i) => ({
+    id: n.id || `node-${i}`, name: n.name || n.base, kind: n.kind || 'custom', base: n.base, urlTemplate: n.url_template || '',
+  })) : [];
+  return {
+    ownerRepo: cdn.owner_repo || 'K-Blaaaack/articles',
+    branch: cdn.branch || 'main',
+    probeOnBoot: cdn.probe_on_boot !== false,
+    custom,
+    customTemplate: custom ? (customRaw.url_template || '') : '',
+    nodes,
+  };
+}
+
 export function loadSite() {
   const d = readData('site.toml');
   const site = {
@@ -62,6 +82,7 @@ export function loadSite() {
     githubSource: d.github_source || '',
     nav: Array.isArray(d.nav) ? d.nav : [],
     footer: d.footer || {},
+    _raw: d,
   };
   if (!site.nav.length) throw new Error('data/site.toml 缺少 [[nav]] 导航项');
   return site;
@@ -105,7 +126,7 @@ export function resolveAssets() {
   // overlay chunk：按 kernel manifest 的 name 字段定位（不靠哈希猜）
   let overlay = null;
   const chunks = jsManifest && Array.isArray(jsManifest.chunks) ? jsManifest.chunks : [];
-  const named = chunks.find((c) => c && c.name === 'chunk-overlay.js');
+  const named = chunks.find((c) => c && typeof c.name === 'string' && c.name.indexOf('overlay') !== -1);
   if (named && typeof named.file === 'string') overlay = '/js/' + named.file;
   else if (jsManifest) notes.push('dist/js/manifest.json 缺 chunk name 字段，只 modulepreload 入口');
 
@@ -128,7 +149,8 @@ export function resolveAssets() {
   if (css === '/css/main.css') notes.push('dist/css 无指纹产物，HTML 引用 /css/main.css');
   if (js === '/js/main.js') notes.push('dist/js 无指纹产物，HTML 引用 /js/main.js');
 
-  return { css, js, overlay, notes };
+  const shellCss = (cssManifest && cssManifest.shell_file) ? '/css/' + cssManifest.shell_file : '/css/shell.css';
+  return { css, shellCss, js, overlay, notes };
 }
 
 /** 日期格式化：统一按内容源的 +08:00 输出，不依赖构建机时区 */

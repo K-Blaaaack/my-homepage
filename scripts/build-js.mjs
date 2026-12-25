@@ -54,7 +54,7 @@ async function buildProd() {
     charset: 'utf8',
     legalComments: 'none',
     entryNames: 'main',
-    chunkNames: 'chunk-[name]',
+    chunkNames: 'chunk-[name]-[hash]',
     metafile: true,
     logLevel: 'silent',
     define: { 'process.env.NODE_ENV': '"production"' },
@@ -77,7 +77,7 @@ async function buildProd() {
   const renamed = new Map();
   for (const [name, src] of sources) {
     if (name === 'main.js') continue;
-    renamed.set(name, 'chunk-' + hash8(Buffer.from(normalize(src))) + '.js');
+    const h = hash8(Buffer.from(normalize(src))); renamed.set(name, 'chunk-' + h + '.js');
   }
 
   // 1) 写 chunk：占位符 → 真实文件名
@@ -113,7 +113,7 @@ async function buildDebug() {
     sourcemap: 'linked',
     charset: 'utf8',
     entryNames: 'main',
-    chunkNames: 'chunk-[name]',
+    chunkNames: 'chunk-[name]-[hash]',
     metafile: true,
     logLevel: 'silent',
   });

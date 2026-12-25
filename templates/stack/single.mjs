@@ -1,29 +1,26 @@
-/** 移植自 layouts/stack/single.html（groups 来自 data/stack.toml） */
+/** /stack/ 完整技术栈页（统一终末地模块网格） */
 import { esc } from '../../build/html.mjs';
 
-const arrow =
-  '<svg viewBox="0 0 7 15"><polyline points="1,1 6,7.5 1,14" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
-
 export function stackMain({ page, html, stack }) {
-  const groups = ((stack && stack.groups) || [])
-    .map(
-      (group) => `    <div class="stack-card">
-      <div class="prof-label">${esc(group.en)}</div>
-      <h3>${esc(group.name)}</h3>
-      <div class="tags">
-        ${(group.items || []).map((i) => `<span class="tag">${esc(i)}</span>`).join('')}
+  const groups = ((stack && stack.groups) || []).map((group, i) => `
+    <div class="mod stack-page-card stack-card">
+      <header class="mod-hd">${esc(group.name)}<span class="mh-r">${String(i + 1).padStart(2, '0')}</span></header>
+      <div class="mod-bd">
+        <div class="stack-en">${esc(group.en || '')}</div>
+        <div class="tags">${(group.items || []).map((it) => `<span class="tag">${esc(it)}</span>`).join('')}</div>
       </div>
-    </div>`
-    )
-    .join('\n');
-  return `<div class="sec" style="min-height:calc(100vh - 56px);padding-top:80px">
-  <div class="sec-hd"><div class="sec-tag">STACK 技术栈</div><div class="sec-line"></div></div>
-  ${html ? `<div class="stack-lead">${html}</div>` : ''}
-  <div class="stack-grid">
-${groups}
+    </div>`).join('');
+
+  return `<div class="sec page-shell-sec">
+  <div class="arch-head">
+    <div>
+      <p class="arch-crumb">// STACK / INDEX</p>
+      <h1 class="arch-title">技术栈</h1>
+      <p class="arch-sub">${html ? '' : '从系统底层到应用层，按领域整理的完整技术栈清单。'}</p>
+    </div>
+    <a href="/" class="mini-btn">← 返回首页</a>
   </div>
-  <div style="margin-top:36px">
-    <a href="/" class="btn">返回首页 ${arrow}</a>
-  </div>
+  ${html ? `<div class="mod stack-lead-mod"><div class="mod-bd">${html}</div></div>` : ''}
+  <div class="stack-page-grid">${groups}</div>
 </div>`;
 }

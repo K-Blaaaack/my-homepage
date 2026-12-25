@@ -1,16 +1,18 @@
-/** 移植自 layouts/_default/single.html（info / wip / 测试 等独立页） */
+/** 独立页面（info / wip 等）：统一模块头与卡片排版 */
 import { esc } from '../../build/html.mjs';
 
-const arrow =
-  '<svg viewBox="0 0 7 15"><polyline points="1,1 6,7.5 1,14" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
-
 export function pageMain({ page, html }) {
-  return `<div class="sec" style="min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center">
-  <article class="page-box">
-    <div class="tag">${esc(page.tag || 'PAGE')}</div>
-    <h1>${esc(page.title)}</h1>
-    <div class="page-content">${html}</div>
-    <a href="/" class="btn">返回首页 ${arrow}</a>
-  </article>
+  return `<div class="sec page-shell-sec">
+  <div class="arch-head">
+    <div>
+      <p class="arch-crumb">// PAGE / ${esc(page.slug || page.tag || 'INFO').toUpperCase()}</p>
+      <h1 class="arch-title">${esc(page.title)}</h1>
+    </div>
+    <a href="/" class="mini-btn">← 返回首页</a>
+  </div>
+  <div class="mod page-shell-mod">
+    <header class="mod-hd">${esc(page.tag || 'PAGE')}<span class="mh-r">${esc(page.title)}</span></header>
+    <div class="page-content mod-bd">${html}</div>
+  </div>
 </div>`;
 }
