@@ -4,15 +4,12 @@ import { CONTENT_BASE, CONTENT_FALLBACK, BUILD_AT, buildSourcesConfig } from '..
 import { headMeta } from '../partials/head/meta.mjs';
 import { cssLink } from '../partials/head/css.mjs';
 import { jsScripts, modulePreloads } from '../partials/head/js.mjs';
-import { svgDefs } from '../partials/svg-defs.mjs';
 import { loaderPartial } from '../partials/loader.mjs';
 import { navPartial, mobPartial } from '../partials/nav.mjs';
 import { footerPartial } from '../partials/footer.mjs';
 
 const ICONS = `<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">`;
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
 // 每会话开屏冷却：head 里提前打 prts-skip，避免已看过开屏的用户看到一闪而过的遮罩
 const BOOT_HEAD = `<script>try{var m=localStorage.getItem("kb-theme");if(m==="dark"||(m!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.dataset.theme="dark";document.documentElement.dataset.themeMode=m==="light"||m==="dark"?m:"auto";if(sessionStorage.getItem("boot:seen")==="1")document.documentElement.classList.add("prts-skip")}catch(e){}document.documentElement.classList.remove("no-js");document.documentElement.classList.add("js")</script>
@@ -41,7 +38,7 @@ ${BOOT_HEAD}
 </head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
-${isHome ? loaderPartial() + '\n' : ''}${svgDefs()}
+${isHome ? loaderPartial() + '\n' : ''}
 <div class="main-wrap"${isHome ? ' id="mainWrap"' : ' style="opacity:1"'}>
 ${navPartial({ site, activeKey: page.activeKey || '' })}
 ${mobPartial({ site, activeKey: page.activeKey || '' })}
