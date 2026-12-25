@@ -206,6 +206,7 @@ export function createDataLayer({ doc = document, win = window } = {}) {
 
   function syncRemote({ force = false } = {}) {
     if (remoteMetaPromise && !force) return remoteMetaPromise;
+    if (force) remoteMetaPromise = null;
     store.set({ syncing: true });
 
     remoteMetaPromise = (async () => {
