@@ -10,7 +10,7 @@ email = "k-black@k-black.top"
 
 # 首页 PROFILE / STATUS 卡片里的运行时计时基准（原 .Site.Params.startTime / lastDeploy）
 start_time = "2025/11/29 10:11:45"
-last_deploy = "2026/09/27 22:32:15"
+last_deploy = "2026/12/25 18:06:14"
 
 github = "https://github.com/K-Blaaaack/"
 github_homepage = "https://github.com/K-Blaaaack/"
