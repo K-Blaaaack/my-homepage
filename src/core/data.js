@@ -113,6 +113,7 @@ export function createDataLayer({ doc = document, win = window } = {}) {
     ready: false,
     syncing: false,
     remoteStatus: 'idle', // idle | online | offline
+    remoteMetaSourceId: '',
     commit: '',
     activeSourceId: defaultSources[0] ? defaultSources[0].id : '',
     activeSourceLabel: defaultSources[0] ? defaultSources[0].label : '',
@@ -221,7 +222,8 @@ export function createDataLayer({ doc = document, win = window } = {}) {
           syncing: false,
           remoteStatus: 'online',
           commit: String(remote.commit || ''),
-          activeSourceId: source.id,
+          // 清单并发请求的胜者可能与开屏选中的正文首选线路不同。
+          remoteMetaSourceId: source.id,
           remoteMeta: remote,
           articles: merged,
           tags: normalizeTagsFromArticles(merged, store.get().tags),

@@ -1,32 +1,5 @@
-.hero{background:var(--ink);height:calc(100svh - 56px);min-height:640px;position:relative;overflow:hidden}
-.hero:before{content:"";pointer-events:none;z-index:0;background-image:linear-gradient(rgba(128, 128, 128, 0.059) 1px,rgba(0, 0, 0, 0.0) 1px),linear-gradient(90deg,rgba(128, 128, 128, 0.059) 1px,rgba(0, 0, 0, 0.0) 1px);background-size:28px 28px;position:absolute;inset:0;-webkit-mask-image:linear-gradient(rgb(255, 255, 255) 0%,rgba(255, 255, 255, 0.702) 65%,rgba(255, 255, 255, 0.0) 100%);mask-image:linear-gradient(rgb(255, 255, 255) 0%,rgba(255, 255, 255, 0.702) 65%,rgba(255, 255, 255, 0.0) 100%)}
-.hero-terrain{z-index:0;background:var(--ink-3);width:62%;position:absolute;top:0;bottom:56px;left:0;overflow:hidden}
-.hero-terrain img{object-fit:cover;width:105%;height:128%;color:var(--paper);opacity:.45;position:absolute;top:-12%;left:-8%}
-[data-theme=dark] .hero-terrain{background:var(--ink-2)}
-[data-theme=dark] .hero-terrain img{filter:invert();opacity:.38}
-.hero-terrain:after{content:"";background:linear-gradient(to right,transparent 55%,var(--ink) 100%);position:absolute;inset:0}
-.hero-map-frame{z-index:2;pointer-events:none;border:1px solid color-mix(in srgb,var(--paper) 14%,transparent);position:absolute;inset:20px 26px 76px}
-.hero-map-frame i{width:10px;height:10px;color:var(--paper);opacity:.55;position:absolute}
-.hero-map-frame i:before,.hero-map-frame i:after{content:"";background:currentColor;position:absolute}
-.hero-map-frame i:before{width:2px;height:10px;top:0;left:4px}
-.hero-map-frame i:after{width:10px;height:2px;top:4px;left:0}
-.hero-map-frame i:first-child{top:-5px;left:-5px}
-.hero-map-frame i:nth-child(2){top:-5px;right:-5px}
-.hero-map-frame i:nth-child(3){bottom:-5px;left:-5px}
-.hero-map-frame i:nth-child(4){bottom:-5px;right:-5px}
-.hero-content{z-index:3;pointer-events:none;flex-direction:column;justify-content:center;max-width:1240px;margin:0 auto;padding:0 32px;display:flex;position:absolute;inset:0 0 56px}
-.hero-content a,.hero-content button{pointer-events:auto}
-.hero-content .title-plate{background:var(--ink);border:1px solid var(--line);border-left:3px solid var(--signal);max-width:660px;box-shadow:none;align-self:flex-start;padding:26px 34px 28px}
-.hero-eyebrow{font-family:var(--tech);letter-spacing:.14em;color:var(--muted);align-items:center;gap:10px;font-size:11px;font-weight:500;display:flex}
-.ey-rule{background:var(--signal);width:24px;height:2px;display:inline-block}
-.hero-title{font-family:var(--display);font-variation-settings:"wdth" 125;letter-spacing:-.035em;color:var(--paper);margin:14px 0 0;font-size:clamp(56px,6.4vw,100px);font-weight:800;line-height:.9}
-.hero-sub{color:var(--paper-2);margin:14px 0 0;font-size:13px}
-.hero-cta-row{flex-wrap:wrap;align-items:center;gap:12px;margin-top:22px;display:flex}
 .kbd{background:var(--ink-2);min-width:19px;height:19px;color:var(--paper);box-shadow:inset 0 0 0 1px var(--line-strong);font-family:var(--tech);border-radius:2px;place-items:center;margin-left:6px;padding:0 5px;font-size:10px;display:inline-grid}
 .mono{font-family:var(--tech);font-variant-numeric:tabular-nums}
-.hero-dock{z-index:4;background:var(--inverse);min-height:56px;color:var(--inverse-ink);align-items:center;gap:20px;padding:10px max(24px,50vw - 568px);display:flex;position:absolute;bottom:0;left:0;right:0}
-.dock-mid{font-family:var(--tech);letter-spacing:.08em;color:var(--on-inverse-2);gap:22px;margin-left:12px;font-size:10px;display:flex}
-.dock-actions{gap:8px;margin-left:auto;display:flex}
 .sec{max-width:1200px;margin:0 auto;padding:64px 32px 16px}
 .sec-hd{flex-direction:row;align-items:center;gap:14px;margin-bottom:20px;display:flex}
 .sec-hd>.sh-col{flex-direction:column;gap:4px;display:flex}
@@ -445,15 +418,6 @@ to{transform:scaleX(1)}
 @media (prefers-reduced-motion:reduce){.ef-loader,.ef-loader.is-leaving{transition:none!important}
 .ef-loader.is-leaving:after{display:none;animation:none!important}
 }
-
-/* 删去几何线稿后的舒展首屏：全屏等高线地形 + 柔和淡出 */
-.hero-terrain{left:0;right:0;width:100%;background:var(--ink);border-right:0}
-.hero-terrain::before{display:none}
-.hero-terrain img{left:-4%;top:-14%;width:108%;height:130%;opacity:.4;-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,1) 0%,rgba(0,0,0,.9) 40%,rgba(0,0,0,.45) 70%,rgba(0,0,0,.08) 100%);mask-image:linear-gradient(to right,rgba(0,0,0,1) 0%,rgba(0,0,0,.9) 40%,rgba(0,0,0,.45) 70%,rgba(0,0,0,.08) 100%)}
-[data-theme="dark"] .hero-terrain{background:var(--ink)}
-[data-theme="dark"] .hero-terrain img{opacity:.24}
-.title-plate{background:color-mix(in srgb,var(--ink) 92%,transparent)}
-.hero::before{opacity:.5}
 
 /* ═══ 上线前细节统一：内页模块、/stack/ 卡片网格、标签索引、代码块细节 ═══ */
 .page-shell-sec{max-width:1100px;margin:0 auto;padding:40px 32px 64px}

@@ -123,12 +123,12 @@ export function resolveAssets() {
   let css = cssManifest && typeof cssManifest.file === 'string' ? cssManifest.file : null;
   let js = jsManifest && typeof jsManifest.entry === 'string' ? '/js/' + jsManifest.entry : null;
 
-  // overlay chunk：按 kernel manifest 的 name 字段定位（不靠哈希猜）
+  // app chunk：按 kernel manifest 的 name 字段定位（不靠哈希猜）
   let overlay = null;
   const chunks = jsManifest && Array.isArray(jsManifest.chunks) ? jsManifest.chunks : [];
-  const named = chunks.find((c) => c && typeof c.name === 'string' && c.name.indexOf('overlay') !== -1);
+  const named = chunks.find((c) => c && typeof c.name === 'string' && c.name.startsWith('chunk-app-'));
   if (named && typeof named.file === 'string') overlay = '/js/' + named.file;
-  else if (jsManifest) notes.push('dist/js/manifest.json 缺 chunk name 字段，只 modulepreload 入口');
+  else if (jsManifest) notes.push('dist/js/manifest.json 缺 app 分包，只 modulepreload 入口');
 
   const pick = (dir, re) => {
     if (!fs.existsSync(dir)) return null;

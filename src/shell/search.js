@@ -1,9 +1,3 @@
-/**
- * search.js —— 纯搜索视图：订阅数据层拿到清单/索引，自己渲染搜索弹窗。
- * 不碰文章列表、不碰正文、不写 URL hash。
- * 搜索结果点击通过 onOpenResult 回调交给主壳（页内打开文章 / 筛选标签）。
- */
-
 import { rankDocs, rankEntities } from '../core/rank.js';
 
 export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
@@ -15,15 +9,15 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
   let active = 0;
   let isOpen = false;
   let lastFocus = null;
-  let latestDocs = [];
+  const index = new Map();
 
-  // 数据就绪后预热搜索索引（只拉一次）
-  dataLayer.loadSearchIndex().then((idx) => { latestDocs = idx.docs || []; }).catch(() => {});
-  dataLayer.subscribe((s) => {
-    // 远端新文章进来时若本地索引没有，用清单即时补充候选
-    if (!latestDocs.length && s.articles.length) {
-      latestDocs = s.articles.map((a) => ({ u: a.url, t: a.title, g: a.tags, s: a.summary, b: '', d: a.date }));
-    }
+  // Use current article metadata even when the static full-text index is older.
+  dataLayer.loadSearchIndex().then(({ docs }) => {
+    for (const item of docs || []) index.set(item.u, item);
+    if (isOpen) renderResults();
+  });
+  dataLayer.subscribe((next, prev) => {
+    if (isOpen && (next.articles !== prev.articles || next.tags !== prev.tags)) renderResults();
   });
 
   function ensureBuilt() {
@@ -40,9 +34,9 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
       '<div class="ovl-panel" role="document">',
       '  <h2 class="ovl-title">搜索文章与标签</h2>',
       '  <button type="button" class="ovl-close" aria-label="关闭搜索">Esc</button>',
-      '  <input class="ovl-input" type="search" aria-label="搜索关键词" placeholder="输入标题、标签或正文关键词…" autocomplete="off" spellcheck="false">',
+      '  <input class="ovl-input" type="search" role="combobox" aria-controls="ovlList" aria-expanded="true" aria-autocomplete="list" aria-label="搜索关键词" placeholder="输入标题、标签或正文关键词…" autocomplete="off" spellcheck="false">',
       '  <p class="ovl-status" role="status" aria-live="polite"></p>',
-      '  <ul class="ovl-list" role="listbox" aria-label="搜索结果"></ul>',
+      '  <ul class="ovl-list" id="ovlList" role="listbox" aria-label="搜索结果"></ul>',
       '  <p class="ovl-hint">↑↓ 选择 · Enter 打开 · Esc 关闭</p>',
       '</div>',
     ].join('');
@@ -53,7 +47,7 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
     root.querySelector('.ovl-close').addEventListener('click', close);
     root.querySelector('[data-close]').addEventListener('click', close);
     input.addEventListener('input', renderResults);
-    input.addEventListener('keydown', onInputKey);
+    root.addEventListener('keydown', onDialogKey);
     list.addEventListener('click', (e) => {
       const li = e.target.closest && e.target.closest('.ovl-item');
       if (li) choose(Number(li.dataset.i));
@@ -63,17 +57,16 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
   function renderResults() {
     const q = input.value.trim();
     const meta = dataLayer.get();
-    const articlesForSearch = latestDocs.length
-      ? latestDocs.map((d) => ({ u: d.u, t: d.t, g: d.g, s: d.s, b: d.b || '', d: d.d }))
-      : meta.articles.map((a) => ({ u: a.url, t: a.title, g: a.tags, s: a.summary, b: '', d: a.date }));
-
-    const docHits = rankDocs(articlesForSearch, q, 8);
+    const articles = meta.articles.length ? meta.articles.map(a => ({
+      u: a.url, t: a.title, s: a.summary, g: a.tags, d: a.date, b: index.get(a.url)?.b || '',
+    })) : Array.from(index.values());
+    const docHits = q ? rankDocs(articles, q, 8)
+      : articles.slice(0, 3).map(a => ({ ...a, kind: 'doc', score: 0 }));
     const tagHits = rankEntities(meta.tags, q, 'tag', 4);
     results = docHits.concat(tagHits).sort((a, b) => b.score - a.score);
     active = 0;
 
     list.innerHTML = results.map((r, i) => {
-      const label = r.kind === 'tag' ? `# ${r.t}` : r.t;
       return `<li class="ovl-item" id="ovl-opt-${i}" role="option" aria-selected="${i === 0}" data-i="${i}"><span class="ovl-kind">${r.kind === 'tag' ? '标签' : '文章'}</span><span class="ovl-label"></span><span class="ovl-sub"></span></li>`;
     }).join('');
     Array.from(list.children).forEach((li, i) => {
@@ -81,7 +74,12 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
       li.querySelector('.ovl-label').textContent = r.kind === 'tag' ? `# ${r.t}` : r.t;
       li.querySelector('.ovl-sub').textContent = r.s || '';
     });
-    status.textContent = q ? `${results.length} 条结果` : '输入关键词开始搜索';
+    list.scrollTop = 0;
+    if (results.length) input.setAttribute('aria-activedescendant', list.firstElementChild.id);
+    else input.removeAttribute('aria-activedescendant');
+    status.textContent = q
+      ? (results.length ? `找到 ${results.length} 条结果` : '没有匹配的文章或标签，试试更短的关键词')
+      : '最近发布';
   }
 
   function move(delta) {
@@ -89,7 +87,8 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
     active = (active + delta + results.length) % results.length;
     Array.from(list.children).forEach((li, i) => li.setAttribute('aria-selected', String(i === active)));
     const el = list.children[active];
-    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    input.setAttribute('aria-activedescendant', el.id);
+    el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 
   function choose(i) {
@@ -108,21 +107,28 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
     else win.location.assign(r.u);
   }
 
-  function onInputKey(e) {
+  function onDialogKey(e) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      (doc.activeElement === input ? root.querySelector('.ovl-close') : input).focus();
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.target !== input) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
     else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
-    else if (e.key === 'Escape') { e.preventDefault(); close(); }
   }
 
   function open(prefill = '') {
     ensureBuilt();
-    lastFocus = doc.activeElement;
+    if (!isOpen) lastFocus = doc.activeElement;
     isOpen = true;
     root.hidden = false;
     doc.body.style.overflow = 'hidden';
-    if (prefill) input.value = prefill;
-    input.focus();
+    input.value = prefill;
+    input.focus({ preventScroll: true });
     renderResults();
   }
 
@@ -131,7 +137,7 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
     isOpen = false;
     root.hidden = true;
     doc.body.style.overflow = '';
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    lastFocus?.focus({ preventScroll: true });
     if (onCloseHook) onCloseHook();
   }
 
@@ -139,10 +145,5 @@ export function createSearchView({ doc, win, dataLayer, router, onCloseHook }) {
     e.preventDefault();
     open((e.detail && e.detail.q) || '');
   });
-  doc.addEventListener('keydown', (e) => {
-    if (!isOpen) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
-  });
-
   return { open, close };
 }

@@ -65,6 +65,8 @@ try {
 
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
+    if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') console.error(msg.params.args.map(a => a.description || a.value));
+    if (msg.method === 'Network.loadingFailed' && msg.params.type === 'Script') console.error('Script load failed',msg.params.errorText);
     if (msg.id && waiters.has(msg.id)) {
       waiters.get(msg.id)(msg);
       waiters.delete(msg.id);
@@ -96,8 +98,12 @@ try {
   console.log('\n[E2E] 1. 首页加载与单数据源');
   requests.length = 0;
   await send('Page.navigate', { url: `${BASE}/?boot=0` });
-  await sleep(3000);
+  for (let i = 0; i < 100; i++) {
+    if (await evaluate(`document.querySelector("#homeView #stackMatrix .slot") !== null`)) break;
+    await sleep(100);
+  }
 
+  if (!(await evaluate("window.__kbShellMounted"))) console.log(requests.slice(0,22),jsErrors,await evaluate("document.readyState"));
   const homeInfo = await evaluate(`({
     shellUi: document.documentElement.dataset.shellUi,
     itemsCount: document.querySelectorAll('#newsList .r').length,
@@ -110,6 +116,20 @@ try {
   check('技术栈矩阵已渲染', homeInfo.slots >= 5, homeInfo);
   check('顶栏只有 ABOUT 关于，无档案按钮', homeInfo.navLabels.join('|').includes('ABOUT 关于') && !homeInfo.navLabels.join('|').includes('PROFILE'), homeInfo.navLabels);
   check('无 tetra 画布、无旧 boot/tetra 分包请求', !homeInfo.tetraCanvas && homeInfo.overlayScripts.length === 0, homeInfo.overlayScripts);
+  const controls = await evaluate(`(() => {
+    const link = document.querySelector('.brief a');
+    if (!link) return {};
+    const first = link.href;
+    document.querySelector('.brief button:last-child').click();
+    const advanced = link.href !== first;
+    document.querySelector('.brief button').click();
+    document.querySelector('.rail-search').click();
+    const searched = document.activeElement.matches('.ovl-input');
+    document.querySelector('.ovl-close').click();
+    return { advanced, restored: link.href === first, searched };
+  })()`);
+  check('最近发布可以前后切换', controls.advanced && controls.restored, controls);
+  check('侧栏搜索直接聚焦输入框', controls.searched, controls);
   const metaReqs = requests.filter((u) => /\/meta\.json/.test(u));
   check('同源 meta.json 只请求一次', metaReqs.filter((u) => u.startsWith(BASE)).length <= 1, metaReqs);
 
@@ -310,6 +330,47 @@ try {
   await sleep(1200);
   const s4 = await stateSnap();
   check('标签筛选后鼠标点文章 → 正常打开阅读层', s4.mainKids[0] === 'reader' && s4.paras > 0, s4);
+
+  console.log('\n[E2E] 手机导航、输入法与阅读工具栏');
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await sleep(200);
+  const mobile = await evaluate(`(() => {
+    const btn = document.getElementById('burger');
+    btn.click();
+    const rect = btn.getBoundingClientRect();
+    const reachable = btn.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    const selected = document.querySelector('#mob [aria-current=page]')?.pathname;
+    btn.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }));
+    return { reachable, selected, unlocked: !document.body.style.overflow && !document.querySelector('#main').inert,
+      reading: !document.getElementById('reader').hidden };
+  })()`);
+  check('手机菜单可关闭，退出后仍停留在原文', mobile.reachable && mobile.selected === '/posts/' && mobile.unlocked && mobile.reading, mobile);
+  const dialog = await evaluate(`(() => {
+    const btn = document.querySelector('.nav [data-open-search]');
+    btn.focus();
+    btn.click();
+    const input = document.querySelector('.ovl-input');
+    input.value = 'Linux';
+    input.dispatchEvent(new Event('input'));
+    const press = (key, composing=false) => document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles:true, cancelable:true, isComposing:composing }));
+    press('Enter', true);
+    const stayed = document.activeElement === input;
+    press('ArrowDown');
+    const active = input.getAttribute('aria-activedescendant');
+    press('Tab');
+    press('Escape');
+    return { stayed, active, restored: document.activeElement === btn && !document.getElementById('reader').hidden };
+  })()`);
+  check('输入法确认不误跳，键盘选项同步，关闭搜索后恢复焦点', dialog.stayed && dialog.active === 'ovl-opt-1' && dialog.restored, dialog);
+  const progress = await evaluate(`(async () => {
+    window.scrollTo({top:document.body.scrollHeight, behavior:'instant'});
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const bar = document.querySelector('.reader-bar').getBoundingClientRect();
+    const tools = document.querySelector('.reader-top').getBoundingClientRect();
+    return { progress: document.getElementById('rdPercent').textContent, visible:bar.top >= tools.bottom && bar.top < innerHeight };
+  })()`);
+  check('读到文末显示完整进度，进度条位于工具栏下方', progress.visible && progress.progress === '100%', progress);
 
   check('全流程 0 未捕获 JS 异常', jsErrors.length === 0, jsErrors);
 

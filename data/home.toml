@@ -69,7 +69,3 @@ label = "文章"
 [[news.tabs]]
 key = "site"
 label = "站点"
-
-[[news.tabs]]
-key = "ba"
-label = "蔚蓝档案"

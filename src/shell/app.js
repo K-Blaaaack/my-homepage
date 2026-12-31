@@ -1,3 +1,5 @@
+import { createDashboard } from './dashboard.js';
+import { bindOutline } from './outline.js';
 /**
  * app.js —— 壳层视图：只做 DOM 投影。
  *
@@ -50,11 +52,8 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
   /* ───────────── 主题（auto 默认跟随系统） ───────────── */
   const themeCtl = createThemeController({ doc, win });
 
-  /* ───────────── 首屏图纸 ───────────── */
-  function initHero() {
-    const hero = doc.getElementById('top');
-    if (hero) hero.dataset.heroInit = '1';
-  }
+  const dashboard = createDashboard(doc);
+  const refreshOutline = bindOutline(doc, win);
 
   /* ───────────── 时钟 ───────────── */
   const T_START = new Date('2025-11-29T10:11:45+08:00').getTime();
@@ -90,7 +89,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     }));
     const links = (state.links || []).map((l) => ({
       kind: 'link',
-      c: (l.icon === 'BA' || l.icon === 'CN') ? 'ba' : 'site',
+      c: 'site',
       url: l.url,
       date: l.icon || 'LINK',
       rawDate: '2000-01-01',
@@ -164,7 +163,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     const nextHtml = slice.length ? slice.map((it, i) => {
       const target = it.ext ? ' target="_blank" rel="noopener"' : '';
       const slugAttr = it.kind === 'post' ? ` data-slug="${esc(it.slug)}"` : '';
-      return `<a class="r" href="${esc(it.url)}" data-c="${esc(it.c)}"${slugAttr}${target}><span class="c-no">${pad(start + i + 1)}</span><span class="c-date">${esc(it.date)}</span><span class="c-t">${esc(it.title)}</span><span class="c-cat">${esc(it.label)}</span><span class="c-m">${it.read ? it.read + 'M' : '↗'}</span></a>`;
+      return `<a class="r" href="${esc(it.url)}" data-c="${esc(it.c)}"${slugAttr}${target}><span class="c-no">${pad(start + i + 1)}</span><span class="c-date">${esc(it.date)}</span><span class="c-t">${esc(it.title)}</span><span class="c-cat">${esc(it.label)}</span><span class="c-m">${it.read ? it.read + ' 分钟' : '↗'}</span></a>`;
     }).join('') : '<div class="empty-row">没有匹配的条目</div>';
 
     if (nextHtml !== lastFeedHtml || host.children.length === 0) {
@@ -178,15 +177,20 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     set('#pgTotal', pad(pages));
     const prev = $('#pgPrev'); if (prev) prev.disabled = viewState.page <= 1;
     const next = $('#pgNext'); if (next) next.disabled = viewState.page >= pages;
-    set('#listNote', viewState.tag ? `# ${viewState.tag} · ${filtered.length} 条` : viewState.query ? `「${viewState.query}」· ${filtered.length} 条` : `${filtered.length} 条 · 点标题页内阅读`);
+    set('#listNote', viewState.tag ? `# ${viewState.tag} · ${filtered.length} 条` : viewState.query ? `「${viewState.query}」· ${filtered.length} 条` : `共 ${filtered.length} 条`);
 
+    $$('[data-topic]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.topic === viewState.tag)));
     const tb = $('#tagBar');
     if (tb) {
       tb.hidden = !viewState.tag;
       const s = $('span', tb);
       if (s) s.textContent = `标签筛选：# ${viewState.tag}（${filtered.length}）`;
     }
-    $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.t === viewState.cat));
+    $$('#dispatch .tab').forEach((t) => {
+      const selected = t.dataset.t === viewState.cat;
+      t.classList.toggle('on', selected);
+      t.setAttribute('aria-pressed', String(selected));
+    });
   }
 
   function renderTagMatrix() {
@@ -372,7 +376,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
           homeViewEl.innerHTML = html;
           lastFeedHtml = '';
           mountWorkshopSkeleton();
-          initHero();
+          refreshOutline();
           renderAllHomeParts();
           themeCtl.apply();
           // 若当前用户此刻正停留在首页/关于视图，才刷新一下当前路由表现（不改路由本身）
@@ -397,6 +401,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     renderStackMatrix();
     renderShortcuts();
     renderMetrics();
+    dashboard(dataLayer.get());
   }
 
   function showStackView() {
@@ -443,6 +448,8 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
         <button type="button" class="back-btn" id="rdBack"><span aria-hidden="true">←</span> 返回列表</button>
         <div class="reader-crumb" id="rdCrumb">// INDEX / POSTS</div>
         <div class="reader-tools">
+          <span class="rd-percent" id="rdPercent"></span>
+          <button type="button" class="rd-top-link" data-pa-top aria-label="回到文章顶部">↑ 顶部</button>
           <span class="kbd-hint"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd> 上下篇</span>
           <button type="button" class="mini-btn" data-open-search>搜索 /</button>
           <button type="button" class="mini-btn" data-theme-toggle aria-pressed="false"><span class="nav-theme-label">AUTO</span></button>
@@ -463,22 +470,18 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     $('#rdBack', readerEl).addEventListener('click', navigateBack);
     $('#rdPrev', readerEl).addEventListener('click', () => stepArticle(-1));
     $('#rdNext', readerEl).addEventListener('click', () => stepArticle(1));
-    win.addEventListener('scroll', () => {
-      if (!readerEl || readerEl.hidden) return;
-      const bar = $('#rdProgress');
-      const main = $('#rdMain');
-      if (!bar || !main) return;
-      const total = Math.max(1, main.offsetHeight + 200);
-      const done = Math.max(0, Math.min(1, (win.scrollY + 160) / total));
-      bar.style.width = `${Math.round(done * 100)}%`;
-    }, { passive: true });
-
+    readerEl.addEventListener('toggle', refreshOutline, true);
     readerEl.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('.toc-l');
       if (!a) return;
       e.preventDefault();
-      const el = doc.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
-      if (el) win.scrollTo({ top: el.getBoundingClientRect().top + win.scrollY - 76, behavior: 'smooth' });
+      if (win.innerWidth <= 980) a.closest('details').open = false;
+      const heading = $('#rdMain #' + win.CSS.escape(a.getAttribute('href').slice(1)));
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ behavior: win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      }
     });
     return readerEl;
   }
@@ -491,7 +494,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     if (idx < 0 || !prev || !next) return;
     prev.disabled = idx <= 0;
     next.disabled = idx >= arts.length - 1;
-    $('.rd-step-t', prev).textContent = idx > 0 ? arts[idx - 1].title : '没有更早的文章';
+    $('.rd-step-t', prev).textContent = idx > 0 ? arts[idx - 1].title : '已是最新一篇';
     $('.rd-step-t', next).textContent = idx < arts.length - 1 ? arts[idx + 1].title : '已经是最后一篇';
     $('#rdIdx').textContent = pad(idx + 1);
     $('#rdTot').textContent = pad(arts.length);
@@ -528,11 +531,22 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
       btn.type = 'button';
       btn.className = 'copy-btn';
       btn.textContent = '复制';
-      btn.addEventListener('click', () => {
-        try { navigator.clipboard.writeText((codeEl || pre).textContent); } catch { /* 忽略 */ }
-        btn.textContent = '已复制';
-        btn.classList.add('copied');
-        setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1600);
+      btn.setAttribute('aria-live', 'polite');
+      let reset;
+      btn.addEventListener('click', async () => {
+        const source = codeEl || pre;
+        win.clearTimeout(reset);
+        try {
+          await win.navigator.clipboard.writeText(source.textContent);
+          btn.textContent = '已复制';
+          btn.classList.add('copied');
+        } catch {
+          // Clipboard access can be blocked in an embedded preview.
+          win.getSelection()?.selectAllChildren(source);
+          btn.classList.remove('copied');
+          btn.textContent = '请手动复制';
+        }
+        reset = win.setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 2000);
       });
       bar.appendChild(langSpan);
       bar.appendChild(btn);
@@ -540,15 +554,25 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     });
 
     if (side) {
-      const hs = Array.from(main.querySelectorAll('h2, h3')).slice(0, 24);
-      side.innerHTML = `<div class="toc-box"><div class="toc-hd">ON THIS PAGE · 目录</div>${
+      const hs = Array.from(main.querySelectorAll('h2, h3'));
+      const ids = new Set();
+      hs.forEach((h, index) => {
+        if (!h.id || ids.has(h.id)) {
+          let n = index;
+          do { h.id = 'section-' + n++; } while (ids.has(h.id));
+        }
+        ids.add(h.id);
+      });
+      side.classList.toggle('no-headings', !hs.length);
+      side.innerHTML = `<details class="toc-box" ${win.innerWidth > 980 ? "open" : ""}><summary class="toc-hd">本文目录</summary>${
         hs.length ? hs.map((h) => `<a class="toc-l${h.tagName === 'H3' ? ' sub' : ''}" href="#${esc(h.id)}">${esc(h.textContent)}</a>`).join('') : '<div class="toc-none">本文无小节标题</div>'
-      }</div><div class="meta-mini">
+      }</details><div class="meta-mini">
         <div class="mini-row"><span class="k">发布</span><span class="v">${esc(metaA.date || '—')}</span></div>
         <div class="mini-row"><span class="k">阅读</span><span class="v">${metaA.read || '—'} MIN</span></div>
         <div class="mini-row"><span class="k">字数</span><span class="v">${metaA.words || '—'}</span></div>
       </div>`;
     }
+    refreshOutline();
     updateReaderStepper(slug);
   }
 
@@ -657,7 +681,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
 
   function navigateBack() {
     const prev = viewState.lastNonArticleRoute || { name: 'home', section: 'dispatch' };
-    if (win.history.length > 1) {
+    if (win.history.state?.kb && win.history.length > 1) {
       win.history.back();
     } else {
       router.navigate(prev, { replace: true });
@@ -683,7 +707,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
       <div class="mod">
         <header class="mod-hd">全部文章<span class="mh-r" id="archCount"></span></header>
         <div class="arch-bar">
-          <label class="mini-search"><input id="archQ" type="search" placeholder="按标题 / 标签搜索文章…"></label>
+          <label class="mini-search"><input id="archQ" aria-label="按标题或标签搜索文章" type="search" placeholder="按标题 / 标签搜索文章…"></label>
           <div class="arch-seg" role="group" aria-label="排序"><button type="button" aria-pressed="true" data-asort="date">日期</button><button type="button" aria-pressed="false" data-asort="read">时长</button></div>
         </div>
         <div class="arch-tags" id="archTags"></div>
@@ -700,7 +724,10 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
         renderArchiveRows();
       }
       const tb = e.target.closest && e.target.closest('.arch-tag');
-      if (tb) { arch.tag = tb.dataset.tag || ''; renderArchiveRows(); }
+      if (tb) {
+        arch.tag = arch.tag === tb.dataset.tag ? '' : tb.dataset.tag;
+        renderArchiveRows();
+      }
     });
     return archiveEl;
   }
@@ -710,8 +737,15 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     const s = dataLayer.get();
     const all = s.articles || [];
     const hot = (s.tags || []).slice(0, 12);
-    $('#archTags').innerHTML = `<button type="button" class="arch-tag${arch.tag === '' ? ' on' : ''}" data-tag="">全部</button>` +
-      hot.map((t) => `<button type="button" class="arch-tag${arch.tag === t.name ? ' on' : ''}" data-tag="${esc(t.name)}">${esc(t.name)} ${t.count}</button>`).join('');
+    const tags = $('#archTags');
+    const buttons = [{ name: '', count: 0 }, ...hot].map(t => {
+      const selected = arch.tag === t.name;
+      const text = t.name ? esc(t.name) + ' ' + esc(t.count) : '全部';
+      return `<button type="button" class="arch-tag${selected ? ' on' : ''}" aria-pressed="${selected}" data-tag="${esc(t.name)}">${text}</button>`;
+    }).join('');
+    const focused = tags.contains(doc.activeElement) ? doc.activeElement.dataset.tag : null;
+    tags.innerHTML = buttons;
+    if (focused !== null) $$('.arch-tag', tags).find(b => b.dataset.tag === focused)?.focus({ preventScroll: true });
 
     const q = arch.q.toLowerCase();
     const list = all.filter((a) => {
@@ -721,10 +755,10 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     }).sort((a, b) => arch.sort === 'read' ? b.read - a.read : b.rawDate.localeCompare(a.rawDate));
 
     $('#archRows').innerHTML = list.length ? list.map((a, i) =>
-      `<a class="pl-row" href="${esc(a.url)}"><span class="pl-no">${pad(i + 1)}</span><span class="pl-date">${esc(a.date)}</span><span class="pl-main"><b>${esc(a.title)}</b><span>${esc(a.summary || '')}</span></span><span class="pl-cat">${esc(a.label)}</span><span class="pl-read">${a.read}M</span></a>`
+      `<a class="pl-row" href="${esc(a.url)}"><span class="pl-no">${pad(i + 1)}</span><span class="pl-date">${esc(a.date)}</span><span class="pl-main"><b>${esc(a.title)}</b><span>${esc(a.summary || '')}</span></span><span class="pl-cat">${esc(a.label)}</span><span class="pl-read">${a.read} 分钟</span></a>`
     ).join('') : '<div class="empty-row">没有匹配的文章</div>';
     $('#archCount').textContent = `${list.length} / ${all.length} 篇`;
-    $('#archSub').textContent = arch.tag ? `筛选标签：# ${arch.tag}` : `共 ${all.length} 篇文章 · 点标题在本页阅读`;
+    $('#archSub').textContent = arch.tag ? `筛选标签：# ${arch.tag}` : `共 ${all.length} 篇文章`;
   }
 
   function scrollToSection(id, behavior = 'smooth') {
@@ -732,8 +766,9 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     if (!el) return;
     const nav = doc.querySelector('.nav');
     const offset = nav ? Math.round(nav.getBoundingClientRect().height) : 56;
-    const top = el.getBoundingClientRect().top + win.scrollY - offset;
-    win.scrollTo({ top: Math.max(0, top), behavior });
+    const top = id === 'top' ? 0 : el.getBoundingClientRect().top + win.scrollY - offset;
+    const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    win.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'instant' : behavior });
   }
 
   /* ───────────── 路由 → 视图投影（唯一入口） ───────────── */
@@ -744,6 +779,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     if (route.name !== 'article') viewState.activeSlug = '';
 
     const key = `${route.name}:${route.slug || route.section || ''}`;
+    refreshOutline();
     const changed = force || key !== lastRenderedRouteKey;
 
     if (readerEl) readerEl.hidden = true;
@@ -754,6 +790,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     if (route.name === 'article') {
       homeViewEl.hidden = true;
       ensureReader().hidden = false;
+      if (changed) win.scrollTo({ top: 0, behavior: "instant" });
       showArticle(route.slug);
     } else if (route.name === 'posts') {
       homeViewEl.hidden = true;
@@ -796,7 +833,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
       if (!homeViewEl.innerHTML.trim() && homeHtmlCache) {
         homeViewEl.innerHTML = homeHtmlCache;
         mountWorkshopSkeleton();
-        initHero();
+        refreshOutline();
         renderAllHomeParts();
         themeCtl.apply();
       }
@@ -822,9 +859,11 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     const map = { home: '/', about: '/#profile', posts: '/posts/', stack: '/stack/' };
     let curHref = map[route.name] || '';
     if (route.name === 'article') curHref = '/posts/';
-    $$('.nav-links a').forEach((a) => {
+    $$('.nav-links a, #mob a').forEach((a) => {
       const href = a.getAttribute('href') || '';
       a.classList.toggle('on', href === curHref);
+      if (href === curHref) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
     });
   }
 
@@ -847,10 +886,26 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
   });
 
   /* ───────────── 事件委托（交互） ───────────── */
+  const burger = $('#burger');
+  const menu = $('#mob');
+  function setMenu(open) {
+    if (!menu || !burger || menu.classList.contains('open') === open) return;
+    menu.classList.toggle('open', open);
+    burger.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+    doc.body.style.overflow = open ? 'hidden' : '';
+    $$('#main, body > footer').forEach(el => { el.inert = open; });
+  }
+  win.matchMedia('(max-width:1024px)').addEventListener('change', () => setMenu(false));
+  win.addEventListener('popstate', () => setMenu(false));
   const searchView = createSearchView({ doc, win, dataLayer, router });
 
   doc.addEventListener('kb:filter-tag', (e) => {
-    viewState.tag = (e.detail && e.detail.tag) || '';
+    viewState.tag = e.detail?.tag || '';
+    viewState.query = '';
+    const field = $('#postFilter');
+    if (field) field.value = '';
     viewState.cat = 'all';
     viewState.page = 1;
     renderFeed();
@@ -862,27 +917,13 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     const t = e.target;
     if (!t || !t.closest) return;
 
+    if (t.closest('#burger')) { setMenu(!menu?.classList.contains('open')); return; }
+    if (t.closest('.nav a, #mob a, [data-open-search]')) setMenu(false);
+    if (t.closest('[data-open-search]')) { searchView.open(); return; }
     // 主题切换
     if (t.closest('[data-theme-toggle]')) {
       themeCtl.cycle();
       return;
-    }
-
-    // 汉堡菜单
-    if (t.closest('#burger')) {
-      const mob = $('#mob');
-      const burger = $('#burger');
-      const open = mob && !mob.classList.contains('open');
-      if (mob) mob.classList.toggle('open', open);
-      if (burger) { burger.classList.toggle('open', open); burger.setAttribute('aria-expanded', String(open)); }
-      doc.body.style.overflow = open ? 'hidden' : '';
-      return;
-    }
-    if (t.closest('#mob a')) {
-      const mob = $('#mob'); const burger = $('#burger');
-      if (mob) mob.classList.remove('open');
-      if (burger) burger.classList.remove('open');
-      doc.body.style.overflow = '';
     }
 
     // 行为按钮
@@ -895,11 +936,17 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
       else if (a === 'workshop') router.navigate({ name: 'home', section: 'workshop' });
       return;
     }
-    if (t.closest('[data-pa-top]')) { e.preventDefault(); win.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (t.closest('[data-pa-top]')) { e.preventDefault(); win.scrollTo({ top: 0, behavior: win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); return; }
 
     // 情报筛选/分页
     const tab = t.closest('.tab');
-    if (tab) { viewState.cat = tab.dataset.t || 'all'; viewState.page = 1; renderFeed(); return; }
+    if (tab) {
+      viewState.cat = tab.dataset.t || 'all';
+      if (viewState.tag) { viewState.tag = ''; renderTagMatrix(); }
+      viewState.page = 1;
+      renderFeed();
+      return;
+    }
     if (t.closest('#pgPrev')) { viewState.page -= 1; renderFeed(); return; }
     if (t.closest('#pgNext')) { viewState.page += 1; renderFeed(); return; }
     if (t.closest('#tagClear')) { viewState.tag = ''; viewState.page = 1; renderFeed(); renderTagMatrix(); return; }
@@ -908,6 +955,13 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
       viewState.sort = sortBtn.dataset.sort; viewState.page = 1;
       $$('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b === sortBtn)));
       renderFeed(); return;
+    }
+    const topic = t.closest('[data-topic]');
+    if (topic) {
+      const tag = topic.dataset.topic === viewState.tag ? '' : topic.dataset.topic;
+      doc.dispatchEvent(new CustomEvent('kb:filter-tag', { detail: { tag } }));
+      scrollToSection('dispatch');
+      return;
     }
     const tagCell = t.closest('.tag-cell');
     if (tagCell) {
@@ -974,15 +1028,31 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
     if (url.pathname === '/' || url.pathname === '/index.html') {
       e.preventDefault();
       if (url.hash === '#profile' || url.hash === '#about') router.navigate({ name: 'about' });
-      else router.navigate({ name: 'home', section: url.hash ? url.hash.slice(1) : '' });
+      else {
+        const section = url.hash.slice(1);
+        const current = router.get();
+        if (current.name === 'home' && (current.section || '') === section) {
+          scrollToSection(section || 'top', 'instant');
+        } else router.navigate({ name: 'home', section });
+      }
       return;
     }
   });
 
-  const pf = $('#postFilter');
-  if (pf) pf.addEventListener('input', (e) => { viewState.query = e.target.value.trim(); viewState.page = 1; renderFeed(); });
+  doc.addEventListener('input', (e) => { if (e.target.id !== 'postFilter') return; viewState.query = e.target.value.trim(); viewState.page = 1; renderFeed(); });
 
   doc.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.isComposing || e.target.closest?.('#ovlSearch')) return;
+    if (menu?.classList.contains('open')) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMenu(false);
+        burger.focus();
+        return;
+      }
+      if (e.key !== '/') return;
+      setMenu(false);
+    }
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/') {
@@ -1076,7 +1146,7 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
 
   /* ───────────── 启动数据层与路由同步 ───────────── */
   mountWorkshopSkeleton();
-  initHero();
+  refreshOutline();
 
   mountViewContainers();
 

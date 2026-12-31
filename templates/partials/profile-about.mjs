@@ -39,7 +39,7 @@ export function profileAboutPartial({ profile, about, site }) {
   <div class="pa-sep" role="separator"></div>
   <div class="pa-site">${facts}</div>
 </div>
-<footer class="pa-ft"><span>SECTION 03 · ABOUT</span><div><button type="button" class="dock-btn" data-open-search>搜索</button><a href="#dispatch" class="dock-btn">↑ 情报索引</a></div></footer>
+<footer class="pa-ft"><span>SECTION 03 · ABOUT</span><div><button type="button" class="dock-btn" data-open-search>搜索</button><a href="#dispatch" class="dock-btn">↑ 最新文章</a></div></footer>
 </div>
 </section>`;
 }

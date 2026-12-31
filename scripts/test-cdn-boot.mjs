@@ -91,7 +91,7 @@ const check = (name, cond, detail = '') => {
 };
 
 const prof = mkdtempSync(join(tmpdir(), 'kb-cdnboot-'));
-const chrome = spawn('/usr/bin/google-chrome-stable', [
+const chrome = spawn(process.env.CHROME_BIN || '/usr/bin/google-chrome-stable', [
   '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
   `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${prof}`, '--window-size=1440,900', 'about:blank',
 ], { stdio: 'ignore' });
@@ -124,7 +124,7 @@ try {
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
-  const outDir = join(process.cwd(), 'docs', 'preview-endfield');
+  const outDir = prof;
   console.log('[CDN-BOOT] 1. 开屏测速选中延迟最低的自建 CDN，并按终末地官网黄幕退场');
   await send('Page.navigate', { url: `${BASE}/?boot=1` });
 
@@ -156,6 +156,8 @@ try {
   const bootInfo = await evaluate(`({
     bootCdn: document.documentElement.dataset.bootCdn,
     activeSourceId: window.__kb.dataLayer.get().activeSourceId,
+    firstSourceId: window.__kb.dataLayer.get().orderedSources[0]?.id,
+    metaSourceId: window.__kb.dataLayer.get().remoteMetaSourceId,
     probeMs: window.__kb.dataLayer.get().probeMs,
     loaderRemoved: !document.getElementById('loader')
   })`);
@@ -163,6 +165,7 @@ try {
   check('抓到了黄色扫幕退场动画', caughtLeaving);
   check('开屏后遮罩被完全移除（无残留）', bootInfo.loaderRemoved === true, bootInfo);
   check('开屏选线选中了延迟最低的快自建 CDN（而非 350ms 的慢节点）', bootInfo.activeSourceId === 'fast-cdn', bootInfo);
+  check('清单同步后首选线路仍与开屏测速一致', bootInfo.metaSourceId && bootInfo.firstSourceId === bootInfo.activeSourceId, bootInfo);
 
   console.log('[CDN-BOOT] 2. 正文确实从选中的自建 CDN 拉取');
   await evaluate(`(() => {
@@ -200,6 +203,7 @@ try {
   await send('Page.navigate', { url: `${BASE}/?boot=1` });
   await sleep(600);
   await shot(join(outDir, 'boot-mobile.png'));
+  check('手机端页面没有横向溢出', await evaluate('document.documentElement.scrollWidth <= innerWidth'));
   await sleep(400);
 
   console.log(`\n[CDN-BOOT] 通过 ${passed} 项，失败 ${failed} 项`);

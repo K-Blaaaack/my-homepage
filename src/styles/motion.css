@@ -4,12 +4,6 @@
 .js.rv-on .rv{opacity:0;transform:translateY(8px);transition:opacity var(--t-base) var(--ease-out),transform var(--t-base) var(--ease-out)}
 .js.rv-on .rv.vis{opacity:1;transform:none}
 .rv-d1{transition-delay:.04s!important}.rv-d2{transition-delay:.08s!important}
-.slug{clip-path:inset(0 0 0 0);transition:clip-path var(--t-base) var(--ease-out)}
-.js .sec-hd:not(.in) .slug{clip-path:inset(0 100% 0 0)}
-.se,.sz{opacity:1;transition:opacity var(--t-base) var(--ease-out)}
-.js .sec-hd:not(.in) .se,.js .sec-hd:not(.in) .sz{opacity:0}
-.sec-hd.in .se{transition-delay:.1s}
-.sec-hd.in .sz{transition-delay:.16s}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes indet{0%{transform:translateY(0)}100%{transform:translateY(150%)}}
 .loader::after{

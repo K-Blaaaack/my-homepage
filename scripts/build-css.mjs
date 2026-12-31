@@ -88,7 +88,7 @@ await writeFile(path.join(OUT, 'main.debug.css'), pretty.code);
 
 
 
-const shellSrc = await readFile(path.join(SRC, 'shell.css'), 'utf8');
+const shellSrc = (await Promise.all(["shell.css", "journal.css"].map(file => readFile(path.join(SRC, file), "utf8")))).join("\n");
 const shellOut = transform({ filename: path.join(SRC, 'shell.css'), code: Buffer.from(shellSrc), minify: true, targets: TARGETS });
 const shellHash = crypto.createHash('sha256').update(shellOut.code).digest('hex').slice(0, 8);
 const shellFileName = `shell.${shellHash}.css`;

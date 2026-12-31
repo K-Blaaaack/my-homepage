@@ -8,6 +8,9 @@
   src:url("/fonts/space-grotesk.woff2") format("woff2")}
 
 :root{
+  --dial-center:#464646;
+  --rail:212px; --gutter:clamp(18px,4vw,56px); --measure:1232px;
+  --button-label:#fff;
   color-scheme:light;
   /* 表面（亮） */
   --ink:#ffffff;

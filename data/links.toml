@@ -25,38 +25,3 @@
   desc = "敬请期待"
   url = "https://k-black.top/"
   external = true
-
-[[items]]
-  icon = "BA"
-  name = "Wiki (GameKee)"
-  desc = "蔚蓝档案数据库"
-  url = "https://www.gamekee.com/ba/"
-  external = true
-
-[[items]]
-  icon = "CN"
-  name = "国服官网"
-  desc = "蔚蓝档案国服"
-  url = "https://bluearchive-cn.com/"
-  external = true
-
-[[items]]
-  icon = "JP"
-  name = "日服官网"
-  desc = "蔚蓝档案日服"
-  url = "https://bluearchive.jp/"
-  external = true
-
-[[items]]
-  icon = "GL"
-  name = "国际服官网"
-  desc = "蔚蓝档案国际服"
-  url = "https://bluearchive.nexon.com/"
-  external = true
-
-[[items]]
-  icon = "JP"
-  name = "日服账号申诉"
-  desc = "账号问题反馈"
-  url = "https://bluearchive.jp/contact/2"
-  external = true
