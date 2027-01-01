@@ -24,8 +24,8 @@
 .burger.open i:nth-child(2){opacity:0}
 .burger.open i:nth-child(3){top:19px;transform:rotate(-45deg)}
 
-.mob{display:none;position:fixed;inset:0;z-index:var(--z-mob);flex-direction:column;padding:76px 20px 24px;background:var(--mob-bg);overflow:hidden}
-.mob.open{display:flex}
+.mob{display:flex;visibility:hidden;opacity:0;pointer-events:none;position:fixed;inset:0;z-index:var(--z-mob);flex-direction:column;padding:76px 20px 24px;background:var(--mob-bg);overflow:hidden}
+.mob.open{visibility:visible;opacity:1;pointer-events:auto}
 .mob a{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 16px;margin-bottom:4px;background:var(--ink-3);font-size:15px;font-weight:500;color:var(--paper);border-left:4px solid transparent}
 .mob a::after{content:"→";color:var(--muted)}
 .mob a.on{background:var(--signal);color:var(--on-signal);font-weight:700;border-left-color:var(--on-signal)}

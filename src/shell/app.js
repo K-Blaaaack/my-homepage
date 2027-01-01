@@ -890,7 +890,10 @@ export function startApp({ doc = document, win = window, dataLayer, router } = {
   const menu = $('#mob');
   function setMenu(open) {
     if (!menu || !burger || menu.classList.contains('open') === open) return;
+    if (!open && menu.contains(doc.activeElement)) burger.focus({ preventScroll: true });
+    menu.inert = !open;
     menu.classList.toggle('open', open);
+    if (open) menu.querySelector('a')?.focus({ preventScroll: true });
     burger.classList.toggle('open', open);
     burger.setAttribute('aria-expanded', String(open));
     burger.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');

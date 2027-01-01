@@ -1,3 +1,25 @@
+/* Endfield UI NavMenu: fade the surface and stagger only the entering links. */
+@media (max-width:1024px) and (prefers-reduced-motion:no-preference) {
+  .mob {
+    transition:opacity var(--t-fast) var(--ease),visibility 0s var(--t-fast);
+  }
+  .mob.open { transition-delay:0s }
+  /* Reset links only once the whole menu is hidden. */
+  .mob:not(.open) a {
+    opacity:0;
+    transform:translateX(-8px);
+    transition:opacity 0s var(--t-fast),transform 0s var(--t-fast);
+  }
+  .mob.open a {
+    transition:opacity var(--t-base) var(--ease-out),transform var(--t-base) var(--ease-out);
+    transition-delay:100ms;
+  }
+  .mob.open a:nth-of-type(2){transition-delay:150ms}
+  .mob.open a:nth-of-type(3){transition-delay:200ms}
+  .mob.open a:nth-of-type(4){transition-delay:250ms}
+  .mob.open a:nth-of-type(5){transition-delay:300ms}
+  .mob.open a:nth-of-type(n+6){transition-delay:350ms}
+}
 
 .main-wrap{transition:opacity var(--t-base) var(--ease-out)}
 .rv{opacity:1;transform:none}
